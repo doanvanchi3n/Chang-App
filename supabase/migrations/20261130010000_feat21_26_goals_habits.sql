@@ -189,7 +189,11 @@ BEGIN
     IF jsonb_array_length(days) NOT BETWEEN 1 AND 7 OR EXISTS(SELECT 1 FROM jsonb_array_elements(days) x
       WHERE x::text NOT IN ('1','2','3','4','5','6','7')) THEN
       RAISE EXCEPTION 'Invalid weekdays' USING ERRCODE='22023'; END IF;
-    SELECT jsonb_agg(day ORDER BY day) INTO days FROM(SELECT DISTINCT value::integer day FROM jsonb_array_elements_text(days)) q;
+    SELECT jsonb_agg(weekdays.weekday_number ORDER BY weekdays.weekday_number) INTO days
+    FROM (
+      SELECT DISTINCT value::integer AS weekday_number
+      FROM jsonb_array_elements_text(days)
+    ) AS weekdays;
     IF linked IS NOT NULL AND NOT EXISTS(SELECT 1 FROM public.goals WHERE id=linked AND user_id=u AND status<>'ARCHIVED') THEN
       RAISE EXCEPTION 'Linked goal unavailable' USING ERRCODE='42501'; END IF;
     IF is_new THEN
