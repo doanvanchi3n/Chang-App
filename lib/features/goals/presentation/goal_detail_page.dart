@@ -12,6 +12,9 @@ import '../../progress/presentation/learning_write_state.dart';
 import '../../progress/presentation/widgets/progress_widgets.dart';
 import '../domain/study_goal.dart';
 import 'goal_form_page.dart';
+import '../../milestones/data/milestone_repository.dart';
+import '../../milestones/presentation/goal_milestone_page.dart';
+import '../../notifications/data/notification_repository.dart';
 
 class GoalDetailPage extends ConsumerStatefulWidget {
   const GoalDetailPage({super.key, required this.goalId});
@@ -135,7 +138,7 @@ class _GoalDetailPageState extends ConsumerState<GoalDetailPage>
                             : 'Tiến độ do bạn tự ghi nhận.',
                         style: const TextStyle(color: changMuted),
                       ),
-                      if (goal.completed)
+                      if (goal.completed) ...[
                         const Padding(
                           padding: EdgeInsets.only(top: 14),
                           child: Text(
@@ -146,6 +149,41 @@ class _GoalDetailPageState extends ConsumerState<GoalDetailPage>
                             ),
                           ),
                         ),
+                        TextButton.icon(
+                          icon: const Icon(Icons.emoji_events_outlined),
+                          label: const Text('Xem huy hiệu đạt mục tiêu'),
+                          onPressed: () async {
+                            final repository = ref.read(
+                              milestoneRepositoryProvider,
+                            );
+                            try {
+                              var award = await repository.find(goal.id);
+                              award ??= (await repository.claim(
+                                goalId: goal.id,
+                              )).firstOrNull;
+                              if (!context.mounted || award == null) return;
+                              ref.invalidate(notificationListProvider);
+                              await Navigator.push(
+                                context,
+                                MaterialPageRoute<void>(
+                                  builder: (_) =>
+                                      GoalMilestonePage(milestone: award!),
+                                ),
+                              );
+                            } catch (_) {
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text(
+                                      'Chưa tải được huy hiệu. Vui lòng thử lại.',
+                                    ),
+                                  ),
+                                );
+                              }
+                            }
+                          },
+                        ),
+                      ],
                     ],
                   ),
                 ),

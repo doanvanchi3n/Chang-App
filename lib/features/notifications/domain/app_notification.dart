@@ -27,6 +27,7 @@ class AppNotification {
   final String? referenceId;
   final String? referenceKind;
   String? get habitId => referenceKind == 'HABIT' ? referenceId : null;
+  String? get goalId => referenceKind == 'GOAL' ? referenceId : null;
   final NotificationKind kind;
   final bool isRead;
   final DateTime createdAt;

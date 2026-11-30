@@ -16,6 +16,10 @@ import '../../features/goals/presentation/goal_form_page.dart';
 import '../../features/goals/presentation/goal_detail_page.dart';
 import '../../features/habits/presentation/habit_form_page.dart';
 import '../../features/habits/presentation/habit_detail_page.dart';
+import '../../features/statistics/presentation/statistics_page.dart';
+import '../../features/statistics/presentation/weekly_review_page.dart';
+import '../../features/assistant/presentation/assistant_page.dart';
+import '../../features/goals/presentation/goal_edit_page.dart';
 import '../navigation.dart';
 
 final appRouterProvider = Provider<GoRouter>((ref) {
@@ -25,13 +29,39 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/', builder: (context, state) => const StartupPage()),
       GoRoute(
         path: '/progress',
-        builder: (context, state) => ProgressPage(
-          initialTab: state.uri.queryParameters['tab'] ?? 'goals',
+        builder: (context, state) =>
+            state.uri.queryParameters['tab'] == 'statistics'
+            ? StatisticsPage(
+                initialWeek: DateTime.tryParse(
+                  state.uri.queryParameters['week'] ?? '',
+                ),
+              )
+            : ProgressPage(
+                initialTab: state.uri.queryParameters['tab'] ?? 'goals',
+              ),
+      ),
+      GoRoute(
+        path: '/progress/review',
+        builder: (context, state) => WeeklyReviewPage(
+          initialWeek: DateTime.tryParse(
+            state.uri.queryParameters['week'] ?? '',
+          ),
+        ),
+      ),
+      GoRoute(
+        path: '/assistant',
+        builder: (context, state) => AssistantPage(
+          conversationId: state.uri.queryParameters['conversation'],
         ),
       ),
       GoRoute(
         path: '/goals/new',
         builder: (context, state) => const GoalFormPage(),
+      ),
+      GoRoute(
+        path: '/goals/:id/edit',
+        builder: (context, state) =>
+            GoalEditPage(goalId: state.pathParameters['id']!),
       ),
       GoRoute(
         path: '/goals/:id',

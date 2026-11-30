@@ -80,18 +80,40 @@ class MainNavigation extends StatelessWidget {
                     context: context,
                     showDragHandle: true,
                     builder: (sheetContext) => SafeArea(
-                      child: ListTile(
-                        leading: const Icon(Icons.waving_hand_outlined),
-                        title: const Text('Xem lại giới thiệu Chặng'),
-                        onTap: () {
-                          Navigator.of(sheetContext).pop();
-                          Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) =>
-                                  const OnboardingPage(autoForward: false),
-                            ),
-                          );
-                        },
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          ListTile(
+                            leading: const Icon(Icons.chat_bubble_outline),
+                            title: const Text('Trợ lý AI'),
+                            onTap: () {
+                              Navigator.of(sheetContext).pop();
+                              GoRouter.maybeOf(context)?.go('/assistant');
+                            },
+                          ),
+                          ListTile(
+                            leading: const Icon(Icons.bar_chart),
+                            title: const Text('Thống kê học tập'),
+                            onTap: () {
+                              Navigator.of(sheetContext).pop();
+                              GoRouter.maybeOf(context)
+                                  ?.go('/progress?tab=statistics');
+                            },
+                          ),
+                          ListTile(
+                            leading: const Icon(Icons.waving_hand_outlined),
+                            title: const Text('Xem lại giới thiệu Chặng'),
+                            onTap: () {
+                              Navigator.of(sheetContext).pop();
+                              Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) =>
+                                      const OnboardingPage(autoForward: false),
+                                ),
+                              );
+                            },
+                          ),
+                        ],
                       ),
                     ),
                   ),

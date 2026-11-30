@@ -16,6 +16,8 @@ class AdaptiveNavigationFrame extends StatelessWidget {
     this.onCalendar,
     this.progressSelected = false,
     this.onProgress,
+    this.assistantSelected = false,
+    this.onAssistant,
   });
 
   final Widget child;
@@ -24,6 +26,8 @@ class AdaptiveNavigationFrame extends StatelessWidget {
   final VoidCallback? onCalendar;
   final bool progressSelected;
   final VoidCallback? onProgress;
+  final bool assistantSelected;
+  final VoidCallback? onAssistant;
   final VoidCallback onHome, onWork;
 
   @override
@@ -37,7 +41,9 @@ class AdaptiveNavigationFrame extends StatelessWidget {
           right: false,
           child: NavigationRail(
             key: const ValueKey('tablet-navigation-rail'),
-            selectedIndex: progressSelected
+            selectedIndex: assistantSelected
+                ? 4
+                : progressSelected
                 ? 3
                 : calendarSelected
                 ? 2
@@ -61,6 +67,13 @@ class AdaptiveNavigationFrame extends StatelessWidget {
                   onProgress!();
                 } else {
                   GoRouter.maybeOf(context)?.go('/progress');
+                }
+              }
+              if (index == 4) {
+                if (onAssistant != null) {
+                  onAssistant!();
+                } else {
+                  GoRouter.maybeOf(context)?.go('/assistant');
                 }
               }
             },
@@ -97,6 +110,12 @@ class AdaptiveNavigationFrame extends StatelessWidget {
                 label: const Text('Tiến độ'),
                 disabled:
                     onProgress == null && GoRouter.maybeOf(context) == null,
+              ),
+              NavigationRailDestination(
+                icon: const Icon(Icons.chat_bubble_outline),
+                label: const Text('Trợ lý'),
+                disabled:
+                    onAssistant == null && GoRouter.maybeOf(context) == null,
               ),
             ],
           ),

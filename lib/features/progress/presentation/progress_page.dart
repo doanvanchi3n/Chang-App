@@ -12,6 +12,7 @@ import '../../habits/domain/study_habit.dart';
 import '../../habits/presentation/habit_detail_page.dart';
 import '../../habits/presentation/habit_form_page.dart';
 import '../data/learning_repository.dart';
+import '../../statistics/presentation/statistics_page.dart';
 import 'learning_write_state.dart';
 import 'widgets/progress_widgets.dart';
 
@@ -138,6 +139,16 @@ class _ProgressPageState extends ConsumerState<ProgressPage>
                   onSelected: locked
                       ? null
                       : (_) => setState(() => _habits = true),
+                ),
+                ActionChip(
+                  label: const Text('Thống kê'),
+                  onPressed: locked
+                      ? null
+                      : () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const StatisticsPage(),
+                          ),
+                        ),
                 ),
               ],
             ),

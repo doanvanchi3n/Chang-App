@@ -6,7 +6,7 @@ import '../../theme/app_colors.dart';
 import '../../theme/app_dimensions.dart';
 import 'app_layout.dart';
 
-enum DesktopNavTab { home, tasks, calendar, progress }
+enum DesktopNavTab { home, tasks, calendar, progress, assistant }
 
 const Color _topBarBlue = Color(0xFF1F66B5);
 const Color _topBarInk = Color(0xFF0E2A47);
@@ -20,6 +20,7 @@ class DesktopTopBar extends StatelessWidget {
     this.onTapTasks,
     this.onTapCalendar,
     this.onTapProgress,
+    this.onTapAssistant,
     this.onTapAddTask,
     this.onRefresh,
     this.notificationAction,
@@ -31,6 +32,7 @@ class DesktopTopBar extends StatelessWidget {
   final VoidCallback? onTapTasks;
   final VoidCallback? onTapCalendar;
   final VoidCallback? onTapProgress;
+  final VoidCallback? onTapAssistant;
   final VoidCallback? onTapAddTask;
   final VoidCallback? onRefresh;
   final Widget? notificationAction;
@@ -118,10 +120,14 @@ class DesktopTopBar extends StatelessWidget {
                                     ? null
                                     : () => context.go('/progress')),
                           ),
-                          const _NavTabItem(
+                          _NavTabItem(
                             label: 'Trợ lý',
-                            active: false,
-                            onTap: null,
+                            active: activeTab == DesktopNavTab.assistant,
+                            onTap:
+                                onTapAssistant ??
+                                (GoRouter.maybeOf(context) == null
+                                    ? null
+                                    : () => context.go('/assistant')),
                           ),
                         ],
                       ),

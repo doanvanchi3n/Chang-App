@@ -5,6 +5,7 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../progress/data/learning_repository.dart';
+import '../../statistics/data/statistics_repository.dart';
 
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
@@ -389,6 +390,7 @@ class FocusController extends Notifier<FocusState> {
       ref.invalidate(dashboardProvider);
       ref.invalidate(goalListProvider);
       ref.invalidate(goalDetailProvider);
+      ref.invalidate(weeklyStatisticsProvider);
       ref.invalidate(inboxProvider);
       ref.invalidate(taskListProvider);
       ref.invalidate(focusTaskChoicesProvider);

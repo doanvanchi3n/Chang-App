@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -7,6 +9,8 @@ import '../../../theme/app_colors.dart';
 import '../../../theme/app_dimensions.dart';
 import '../../home/data/dashboard_provider.dart';
 import '../../tasks/data/task_repository.dart';
+import '../../milestones/data/milestone_repository.dart';
+import '../../milestones/presentation/goal_milestone_page.dart';
 import '../application/focus_controller.dart';
 import '../domain/focus_session.dart';
 import 'rest_page.dart';
@@ -63,11 +67,13 @@ class _FocusSummaryState extends ConsumerState<FocusSummary> {
       );
       if (!success || !mounted) return;
     }
+    final milestones = ref.read(milestoneRepositoryProvider);
     final nav = rootNavigatorKey.currentState!;
     nav.popUntil((route) => route.isFirst);
     if (rest) {
       nav.push(MaterialPageRoute<void>(builder: (_) => const RestPage()));
     }
+    unawaited(celebrateReachedGoals(milestones));
   }
 
   @override
@@ -85,7 +91,9 @@ class _FocusSummaryState extends ConsumerState<FocusSummary> {
 
     return Column(
       key: ValueKey(
-        isDesktop ? 'focus-summary-desktop-layout' : 'focus-summary-mobile-layout',
+        isDesktop
+            ? 'focus-summary-desktop-layout'
+            : 'focus-summary-mobile-layout',
       ),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -214,7 +222,9 @@ class _FocusSummaryState extends ConsumerState<FocusSummary> {
                                 onSelect: (v) {
                                   setState(() => _complete = v);
                                   ref
-                                          .read(focusControllerProvider.notifier)
+                                          .read(
+                                            focusControllerProvider.notifier,
+                                          )
                                           .reviewComplete =
                                       v;
                                 },
@@ -226,7 +236,9 @@ class _FocusSummaryState extends ConsumerState<FocusSummary> {
                                 onSelect: (v) {
                                   setState(() => _complete = v);
                                   ref
-                                          .read(focusControllerProvider.notifier)
+                                          .read(
+                                            focusControllerProvider.notifier,
+                                          )
                                           .reviewComplete =
                                       v;
                                 },
@@ -314,10 +326,7 @@ class _FocusSummaryState extends ConsumerState<FocusSummary> {
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(AppRadius.r12),
-              borderSide: const BorderSide(
-                color: focusPrimaryBlue,
-                width: 1.5,
-              ),
+              borderSide: const BorderSide(color: focusPrimaryBlue, width: 1.5),
             ),
           ),
         ),
@@ -554,7 +563,10 @@ class _WeeklySummaryBanner extends StatelessWidget {
                   'Mục tiêu ${data.weekTargetMinutes} phút/tuần',
                 if (!saved) 'Cập nhật sau khi lưu phiên này',
               ].join(' · '),
-              style: const TextStyle(color: AppColors.textMuted, fontSize: 12.5),
+              style: const TextStyle(
+                color: AppColors.textMuted,
+                fontSize: 12.5,
+              ),
             ),
           ),
       ],
@@ -579,11 +591,7 @@ class _WeeklySummaryBanner extends StatelessWidget {
             )
           : Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                summaryText,
-                const SizedBox(height: 8),
-                dots,
-              ],
+              children: [summaryText, const SizedBox(height: 8), dots],
             ),
     );
   }
@@ -641,7 +649,8 @@ class _SummaryActionButtons extends StatelessWidget {
       child: Text(saved ? 'Về hôm nay' : 'Lưu và về hôm nay'),
     );
 
-    final useRow = isDesktop && MediaQuery.textScalerOf(context).scale(16) <= 24;
+    final useRow =
+        isDesktop && MediaQuery.textScalerOf(context).scale(16) <= 24;
     if (useRow) {
       return Center(
         child: ConstrainedBox(

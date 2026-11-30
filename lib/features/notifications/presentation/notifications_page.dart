@@ -8,6 +8,7 @@ import '../../../app/widgets/choice_sheet.dart';
 import '../../../app/widgets/feature_surface.dart';
 import '../../tasks/presentation/task_detail_page.dart';
 import '../../habits/presentation/habit_detail_page.dart';
+import '../../goals/presentation/goal_detail_page.dart';
 import '../data/notification_repository.dart';
 import '../domain/app_notification.dart';
 
@@ -96,6 +97,13 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage>
           context,
           MaterialPageRoute<void>(
             builder: (_) => HabitDetailPage(habitId: item.habitId!),
+          ),
+        );
+      } else if (item.goalId != null) {
+        await Navigator.push(
+          context,
+          MaterialPageRoute<void>(
+            builder: (_) => GoalDetailPage(goalId: item.goalId!),
           ),
         );
       } else if (item.taskId != null) {

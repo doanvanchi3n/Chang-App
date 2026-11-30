@@ -20,6 +20,8 @@ Xem [xếp công việc vào lịch, xử lý trùng giờ và SQL FEAT-15/16](d
 cho các màn M25/W25 và M26/W26.
 Xem [mục tiêu, ghi nhận tiến độ và thói quen — FEAT-21/22/23/25/26](docs/14_GOALS_AND_HABITS.md)
 cho M31–M37 và file SQL cần chạy trên Supabase.
+Xem [thống kê, đạt mốc và trợ lý — FEAT-24/28/29/30](docs/15_STATISTICS_MILESTONES_AND_ASSISTANT.md)
+cho M38–M44, các file SQL mới và cách gán API hội thoại qua Supabase Edge Function.
 
 ## Chạy dự án
 

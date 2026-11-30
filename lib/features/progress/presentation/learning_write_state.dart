@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -5,6 +7,9 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../app/widgets/confirmation_dialog.dart';
+import '../../../app/navigation.dart';
+import '../../milestones/data/milestone_repository.dart';
+import '../../milestones/presentation/goal_milestone_page.dart';
 import '../../home/data/dashboard_provider.dart';
 import '../../notifications/data/notification_repository.dart';
 import '../data/learning_repository.dart';
@@ -51,6 +56,8 @@ mixin LearningWriteState<T extends ConsumerStatefulWidget> on ConsumerState<T> {
       writeError = null;
     });
     try {
+      final action = pending!['p_action'];
+      final id = pending!['p_id'] as String;
       await ref.read(learningRepositoryProvider).change(pending!);
       if (!mounted) return false;
       setState(() {
@@ -58,6 +65,12 @@ mixin LearningWriteState<T extends ConsumerStatefulWidget> on ConsumerState<T> {
         dirty = false;
       });
       refreshLearning();
+      if (rootNavigatorKey.currentState != null &&
+          ['goal_save', 'goal_log', 'goal_log_edit'].contains(action)) {
+        final repository = ref.read(milestoneRepositoryProvider);
+        ref.invalidate(goalMilestoneProvider(id));
+        unawaited(celebrateReachedGoals(repository, goalId: id));
+      }
       return true;
     } catch (error) {
       if (!mounted) return false;
