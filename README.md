@@ -26,6 +26,8 @@ Xem [mục tiêu, ghi nhận tiến độ và thói quen — FEAT-21/22/23/25/26
 cho M31–M37 và file SQL cần chạy trên Supabase.
 Xem [thống kê, đạt mốc và trợ lý — FEAT-24/28/29/30](docs/15_STATISTICS_MILESTONES_AND_ASSISTANT.md)
 cho M38–M44, các file SQL mới và cách gán API hội thoại qua Supabase Edge Function.
+Xem [xem trước, chỉnh sửa, áp dụng, hoàn tác và quyền dữ liệu — FEAT-31/32](docs/16_ASSISTANT_PLAN_LIFECYCLE.md)
+cho M45–M50 và migration cần chạy trước khi dùng các thao tác kế hoạch.
 
 ## Chạy dự án
 

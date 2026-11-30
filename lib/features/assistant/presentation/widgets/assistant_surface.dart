@@ -12,6 +12,19 @@ import '../../domain/assistant.dart';
 String assistantErrorMessage(Object error) {
   if (error is AssistantException) return error.message;
   if (error is PostgrestException) {
+    final message = switch (error.message) {
+      'UNDO_CHANGED' => 'Một khung của lần áp dụng này đã được sửa hoặc xóa sau đó. Chưa gỡ khung nào. Hãy kiểm tra lịch; hệ thống giữ các thay đổi của bạn.',
+      'PLAN_CONFLICT' => 'Lịch đã thay đổi và đang trùng với bản nháp. Chưa thêm khung nào; hãy chỉnh giờ hoặc sửa yêu cầu.',
+      'DRAFT_CHANGED' => 'Bản nháp đã được chỉnh sửa hoặc xử lý ở nơi khác. Tải lại trạng thái trước khi tiếp tục.',
+      'SETTINGS_CHANGED' =>
+        'Cài đặt đã thay đổi ở cửa sổ khác. Tải lại cài đặt trước khi lưu.',
+      'DATA_PERMISSION_DISABLED' => 'Quyền dùng dữ liệu đã tắt. Mở Dữ liệu và hoạt động AI để bật cho yêu cầu mới.',
+      'TASK_UNAVAILABLE' => 'Một công việc đã đổi tên, hoàn thành hoặc không còn khả dụng. Kiểm tra lại bản nháp trước khi tiếp tục.',
+      'PLAN_IN_PAST' =>
+        'Khung giờ này đã bắt đầu. Hãy tạo yêu cầu mới với giờ chưa diễn ra.',
+      _ => null,
+    };
+    if (message != null) return message;
     if (error.code == '40001') {
       return 'Công việc hoặc lịch đã thay đổi. Kiểm tra lại yêu cầu trước khi thử tiếp.';
     }
@@ -178,7 +191,7 @@ Future<void> showAssistantDataInfo(BuildContext context) =>
               const Text(
                 'Tin nhắn trong cuộc trò chuyện hiện tại được gửi đến dịch vụ AI đã cấu hình để tạo phản hồi. '
                 'Khi lập kế hoạch, bạn chọn riêng công việc và quyền dùng lịch trong ngày. '
-                'Ghi chú nhìn lại tuần và các cuộc trò chuyện khác không được gửi kèm.\n\n'
+                'Ghi chú tuần chỉ gửi trong tin nhắn mới khi bạn bật quyền tương ứng. Các cuộc trò chuyện khác không được gửi kèm.\n\n'
                 'Trợ lý chỉ tạo gợi ý và bản nháp. Công việc, lịch đã có và phiên tập trung không tự thay đổi. '
                 'Bạn có thể xóa cuộc trò chuyện trong lịch sử.',
                 style: TextStyle(color: changMuted, height: 1.55),

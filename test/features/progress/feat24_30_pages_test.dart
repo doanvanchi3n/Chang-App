@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:chang_app/core/utils/study_date.dart';
 import 'package:chang_app/features/assistant/data/assistant_repository.dart';
+import 'package:chang_app/features/assistant/data/plan_lifecycle_repository.dart';
+import 'package:chang_app/features/assistant/domain/plan_lifecycle.dart';
 import 'package:chang_app/features/assistant/domain/assistant.dart';
 import 'package:chang_app/features/assistant/presentation/assistant_page.dart';
 import 'package:chang_app/features/assistant/presentation/plan_request_page.dart';
@@ -188,6 +190,12 @@ void main() {
       ProviderScope(
         overrides: [
           assistantRepositoryProvider.overrideWithValue(assistant),
+          assistantDataPreferencesProvider.overrideWith(
+            (ref) async => const AssistantDataPreferences(),
+          ),
+          assistantDraftCalendarProvider.overrideWith(
+            (ref, request) async => [],
+          ),
           statisticsRepositoryProvider.overrideWithValue(statistics),
           notificationListProvider.overrideWith((ref) async => []),
           goalListProvider.overrideWith((ref) async => []),
@@ -364,14 +372,12 @@ void main() {
         ),
       );
       await tap(tester, find.byKey(const ValueKey('assistant-generate-draft')));
-      expect(find.text('Bản nháp đã sẵn sàng'), findsOneWidget);
+      expect(find.text('Áp dụng kế hoạch'), findsOneWidget);
       expect(
-        find.text(
-          'Đã lưu bản nháp theo thời lượng bạn chọn. Lịch của bạn chưa thay đổi.',
-        ),
+        find.text('Xem trước kế hoạch trước khi áp dụng vào lịch của bạn.'),
         findsOneWidget,
       );
-      await tap(tester, find.text('Về yêu cầu để điều chỉnh'));
+      await tap(tester, find.byTooltip('Quay lại'));
       expect(find.text('Ôn TOEIC'), findsOneWidget);
     },
   );

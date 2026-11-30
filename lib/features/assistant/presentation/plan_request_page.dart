@@ -12,8 +12,10 @@ import '../../../app/widgets/confirmation_dialog.dart';
 import '../../../core/utils/study_date.dart';
 import '../../progress/presentation/widgets/progress_widgets.dart';
 import '../data/assistant_repository.dart';
+import '../data/plan_lifecycle_repository.dart';
 import '../domain/assistant.dart';
 import 'plan_generation_page.dart';
+import 'assistant_activity_page.dart';
 import 'widgets/assistant_surface.dart';
 
 class AssistantPlanRouteData {
@@ -154,11 +156,43 @@ class _PlanRequestPageState extends ConsumerState<PlanRequestPage> {
   }
 
   Future<void> _generate() async {
+    if (_working) return;
+    setState(() {
+      _working = true;
+      _error = null;
+    });
+    try {
+      final preferences = await ref.read(
+        assistantDataPreferencesProvider.future,
+      );
+      if (!mounted) return;
+      if (!preferences.selectedTasks) {
+        setState(() {
+          _working = false;
+          _error = 'Quyền dùng công việc đã tắt. Mở Dữ liệu và hoạt động AI để bật trước khi tạo yêu cầu mới.';
+        });
+        return;
+      }
+      if (!preferences.daySchedule) {
+        setState(() => _request = _request.copyWith(useDaySchedule: false));
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _working = false;
+          _error = assistantErrorMessage(e);
+        });
+      }
+      return;
+    }
     final error = _invalidDurations.isNotEmpty || _invalidBreak
         ? 'Nhập số phút nguyên hợp lệ cho từng công việc và thời gian nghỉ.'
         : _request.validationError;
     if (error != null) {
-      setState(() => _error = error);
+      setState(() {
+        _working = false;
+        _error = error;
+      });
       return;
     }
     setState(() {
@@ -183,11 +217,15 @@ class _PlanRequestPageState extends ConsumerState<PlanRequestPage> {
     setState(() => _working = false);
     if (result != null) {
       _baseline = jsonEncode(_request.toJson());
-      await Navigator.of(context).push<void>(
+      final viewed = await Navigator.of(context).push<AssistantDraftProposal>(
         MaterialPageRoute(
           builder: (_) => PlanDraftPreviewPage(proposal: result),
         ),
       );
+      if (viewed != null && !viewed.isDraft) {
+        _proposalId = null;
+        _proposalPayload = null;
+      }
     }
   }
 
@@ -479,27 +517,75 @@ class _PlanRequestPageState extends ConsumerState<PlanRequestPage> {
               contentPadding: EdgeInsets.zero,
               controlAffinity: ListTileControlAffinity.leading,
               title: Text('${_request.tasks.length} công việc đã chọn'),
-              value: _request.useSelectedTasks,
-              onChanged: (value) => setState(
-                () => _request = _request.copyWith(
-                  useSelectedTasks: value ?? false,
-                ),
-              ),
+              value:
+                  _request.useSelectedTasks &&
+                  ref
+                          .watch(assistantDataPreferencesProvider)
+                          .asData
+                          ?.value
+                          .selectedTasks ==
+                      true,
+              onChanged:
+                  _working ||
+                      ref
+                              .watch(assistantDataPreferencesProvider)
+                              .asData
+                              ?.value
+                              .selectedTasks !=
+                          true
+                  ? null
+                  : (value) => setState(
+                      () => _request = _request.copyWith(
+                        useSelectedTasks: value ?? false,
+                      ),
+                    ),
             ),
             CheckboxListTile(
               contentPadding: EdgeInsets.zero,
               controlAffinity: ListTileControlAffinity.leading,
               title: Text('Lịch ngày ${studyDateLabel(_request.day)}'),
-              value: _request.useDaySchedule,
-              onChanged: (value) => setState(
-                () => _request = _request.copyWith(
-                  useDaySchedule: value ?? false,
-                ),
-              ),
+              value:
+                  _request.useDaySchedule &&
+                  ref
+                          .watch(assistantDataPreferencesProvider)
+                          .asData
+                          ?.value
+                          .daySchedule ==
+                      true,
+              onChanged:
+                  _working ||
+                      ref
+                              .watch(assistantDataPreferencesProvider)
+                              .asData
+                              ?.value
+                              .daySchedule !=
+                          true
+                  ? null
+                  : (value) => setState(
+                      () => _request = _request.copyWith(
+                        useDaySchedule: value ?? false,
+                      ),
+                    ),
             ),
             const Text(
               'Không dùng ghi chú nhìn lại tuần hoặc hội thoại khác.',
               style: TextStyle(color: changMuted, fontSize: 13),
+            ),
+            TextButton(
+              onPressed: _working
+                  ? null
+                  : () async {
+                      await Navigator.push<void>(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const AssistantActivityPage(),
+                        ),
+                      );
+                      if (mounted) {
+                        ref.invalidate(assistantDataPreferencesProvider);
+                      }
+                    },
+              child: const Text('Dữ liệu và hoạt động AI'),
             ),
           ],
         ),

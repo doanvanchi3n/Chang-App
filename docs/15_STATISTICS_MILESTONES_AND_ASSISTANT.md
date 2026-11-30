@@ -49,9 +49,10 @@ quyền ghi đi qua các hàm kiểm tra phía máy chủ. Chưa thực thi các
    kết quả về muộn không tự mở lại màn bản nháp.
 
 Việc tạo bản nháp hiện dùng bộ xếp lịch theo quy tắc, có thể chạy khi chưa gán API.
-API phục vụ hội thoại và làm rõ yêu cầu. Khi có bản nháp, màn kết quả cho xem các
-khối thời gian và quay lại chỉnh yêu cầu. Bộ màn xem/chỉnh chi tiết và áp dụng/hoàn
-tác kế hoạch M45–M50 thuộc FEAT-31/32, chưa nằm trong đợt này.
+API phục vụ hội thoại và làm rõ yêu cầu. Bản nháp tiếp tục qua các màn xem trước,
+giải thích, chỉnh sửa, áp dụng và hoàn tác M45–M50 của
+[FEAT-31/32](16_ASSISTANT_PLAN_LIFECYCLE.md). Chỉ nút **Áp dụng kế hoạch** mới thêm
+các khung vào lịch; tạo/lưu bản nháp giữ nguyên lịch.
 
 Nếu hủy đúng lúc yêu cầu lưu đã tới máy chủ, bản nháp riêng có thể đã được lưu;
 không có sự kiện lịch nào được tạo. Thử lại cùng yêu cầu dùng cùng ID bản nháp.
@@ -91,6 +92,11 @@ Chưa có API hoặc chưa deploy function: giao diện báo rõ chưa cấu hì
 cùng ID tin nhắn; phản hồi đã lưu được trả lại, tránh thêm phản hồi trùng. Function
 giới hạn 10 lượt bắt đầu xử lý/phút/tài khoản và chặn hai lượt xử lý đồng thời cho
 cùng một tin nhắn. Chưa có khóa API thật nên chưa kiểm tra kết nối provider thật.
+
+Sau FEAT-32, quyền ghi chú tuần trong **Dữ liệu và hoạt động AI** mặc định tắt.
+Nếu bật, máy chủ ghi quyền và tuần hiện tại vào tin nhắn mới; Edge Function chỉ
+đọc ghi chú của đúng tài khoản/tuần đó. Bản nháp theo quy tắc không dùng ghi chú.
+Đổi quyền không xóa nội dung hội thoại đã gửi trước đó.
 
 Tham chiếu triển khai: [Supabase Auth cho Edge Functions](https://supabase.com/docs/guides/functions/auth),
 [biến môi trường](https://supabase.com/docs/guides/functions/secrets),

@@ -19,6 +19,8 @@ import '../../features/habits/presentation/habit_detail_page.dart';
 import '../../features/statistics/presentation/statistics_page.dart';
 import '../../features/statistics/presentation/weekly_review_page.dart';
 import '../../features/assistant/presentation/assistant_page.dart';
+import '../../features/assistant/presentation/assistant_activity_page.dart';
+import '../../features/assistant/presentation/plan_preview_page.dart';
 import '../../features/goals/presentation/goal_edit_page.dart';
 import '../navigation.dart';
 
@@ -53,6 +55,15 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => AssistantPage(
           conversationId: state.uri.queryParameters['conversation'],
         ),
+      ),
+      GoRoute(
+        path: '/assistant/activity',
+        builder: (context, state) => const AssistantActivityPage(),
+      ),
+      GoRoute(
+        path: '/assistant/plans/:id',
+        builder: (context, state) =>
+            AssistantPlanLoaderPage(proposalId: state.pathParameters['id']!),
       ),
       GoRoute(
         path: '/goals/new',

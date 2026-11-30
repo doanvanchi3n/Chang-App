@@ -11,6 +11,7 @@ import '../../../core/utils/study_date.dart';
 import '../data/assistant_repository.dart';
 import '../domain/assistant.dart';
 import 'plan_request_page.dart';
+import 'assistant_activity_page.dart';
 import 'widgets/assistant_surface.dart';
 
 class AssistantPage extends ConsumerStatefulWidget {
@@ -120,7 +121,7 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
       context,
       title: 'Xóa cuộc trò chuyện?',
       message:
-          'Tin nhắn và bản nháp của “${conversation.title}” sẽ được xóa. Công việc và lịch của bạn được giữ nguyên.',
+          'Tin nhắn của “${conversation.title}” sẽ được xóa. Bản nháp, lịch đã áp dụng và lịch sử hoàn tác được giữ trong Dữ liệu và hoạt động AI.',
       confirmLabel: 'Xóa cuộc trò chuyện',
       destructive: true,
     );
@@ -190,6 +191,18 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
     return AssistantSurface(
       onBack: () => GoRouter.maybeOf(context)?.go('/progress'),
       actions: [
+        IconButton(
+          tooltip: 'Dữ liệu và hoạt động AI',
+          onPressed: _sending
+              ? null
+              : () => Navigator.push<void>(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const AssistantActivityPage(),
+                  ),
+                ),
+          icon: const Icon(Icons.verified_user_outlined),
+        ),
         IconButton(
           tooltip: 'Lịch sử trò chuyện',
           onPressed: _sending ? null : _history,
@@ -423,7 +436,12 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
           Align(
             alignment: Alignment.centerLeft,
             child: TextButton.icon(
-              onPressed: () => showAssistantDataInfo(context),
+              onPressed: () => Navigator.push<void>(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const AssistantActivityPage(),
+                ),
+              ),
               icon: const Icon(Icons.verified_user_outlined, size: 20),
               label: const Text('Dữ liệu và quyền truy cập'),
             ),
