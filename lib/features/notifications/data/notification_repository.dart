@@ -38,9 +38,7 @@ class NotificationRepository {
     for (var offset = 0; ; offset += 100) {
       final rows = await client
           .from('notifications')
-          .select(
-            'id,title,body,type,reference_id,is_read,scheduled_at,created_at',
-          )
+          .select()
           .eq('user_id', user)
           .or(filter)
           .order('created_at', ascending: false)

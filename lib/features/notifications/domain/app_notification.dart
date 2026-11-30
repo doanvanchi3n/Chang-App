@@ -21,9 +21,12 @@ class AppNotification {
     required this.createdAt,
     this.scheduledAt,
     this.referenceId,
+    this.referenceKind,
   });
   final String id, title, body;
   final String? referenceId;
+  final String? referenceKind;
+  String? get habitId => referenceKind == 'HABIT' ? referenceId : null;
   final NotificationKind kind;
   final bool isRead;
   final DateTime createdAt;
@@ -37,6 +40,7 @@ class AppNotification {
     kind: NotificationKind.fromDb(row['type'] as String?),
     isRead: row['is_read'] == true,
     referenceId: row['reference_id'] as String?,
+    referenceKind: row['reference_kind'] as String?,
     createdAt: DateTime.parse(row['created_at'] as String),
     scheduledAt: DateTime.tryParse(row['scheduled_at'] as String? ?? ''),
   );
