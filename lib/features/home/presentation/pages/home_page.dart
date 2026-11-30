@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../app/widgets/app_layout.dart';
 import '../../../../app/widgets/adaptive_content.dart';
@@ -10,6 +11,7 @@ import '../../../../app/widgets/desktop_top_bar.dart';
 import '../../../../app/widgets/main_navigation.dart';
 import '../../../../theme/app_colors.dart';
 import '../../../../theme/app_dimensions.dart';
+import '../../../calendar/presentation/calendar_day_page.dart';
 import '../../../focus/presentation/focus_prep_page.dart';
 import '../../../notifications/data/notification_repository.dart';
 import '../../../notifications/presentation/notification_bell.dart';
@@ -126,6 +128,18 @@ class _HomePageState extends ConsumerState<HomePage>
     await _openTaskPage(FocusPrepPage(taskId: taskId));
   }
 
+  Future<void> _openCalendar([DateTime? day]) async {
+    final router = GoRouter.maybeOf(context);
+    if (router != null) {
+      final query = day == null
+          ? ''
+          : '?date=${DateTime(day.year, day.month, day.day).toIso8601String()}';
+      router.go('/calendar$query');
+      return;
+    }
+    await _openTaskPage(CalendarDayPage(initialDay: day));
+  }
+
   @override
   Widget build(BuildContext context) {
     final dashboard = ref.watch(dashboardProvider);
@@ -144,6 +158,7 @@ class _HomePageState extends ConsumerState<HomePage>
               : MainNavigation(
                   inboxActive: false,
                   onInbox: () => _openTaskPage(const TaskListPage()),
+                  onCalendar: _openCalendar,
                 ),
           body: isDesktop
               ? _buildDesktopLayout(
@@ -157,6 +172,7 @@ class _HomePageState extends ConsumerState<HomePage>
                   workSelected: false,
                   onHome: () {},
                   onWork: () => _openTaskPage(const TaskListPage()),
+                  onCalendar: _openCalendar,
                   child: _buildMobileLayout(context, dashboard, name),
                 ),
         );
@@ -178,6 +194,7 @@ class _HomePageState extends ConsumerState<HomePage>
         DesktopTopBar(
           activeTab: DesktopNavTab.home,
           onTapTasks: () => _openTaskPage(const TaskListPage()),
+          onTapCalendar: _openCalendar,
           onTapAddTask: () => _openTaskPage(const CreateTaskPage()),
           onRefresh: _refresh,
           notificationAction: NotificationBell(
@@ -245,11 +262,12 @@ class _HomePageState extends ConsumerState<HomePage>
                                 DashboardSchedule(
                                   event: data.nextEvent,
                                   isDesktop: true,
+                                  onTap: () =>
+                                      _openCalendar(data.nextEvent?.start),
                                 ),
                                 const SizedBox(height: 28),
                                 DashboardPriorities(
                                   data: data,
-                                  isDesktop: true,
                                   onCreate: () =>
                                       _openTaskPage(const CreateTaskPage()),
                                   onTask: _openTaskDetail,
@@ -272,11 +290,7 @@ class _HomePageState extends ConsumerState<HomePage>
                           const SizedBox(width: 28),
                           SizedBox(
                             width: sidebarWidth,
-                            child: DashboardWeek(
-                              data: data,
-                              isDesktop: true,
-                              onPlan: _openPlan,
-                            ),
+                            child: DashboardWeek(data: data),
                           ),
                         ],
                       ),
@@ -419,7 +433,10 @@ class _HomePageState extends ConsumerState<HomePage>
                         primary: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            DashboardSchedule(event: data.nextEvent),
+                            DashboardSchedule(
+                              event: data.nextEvent,
+                              onTap: () => _openCalendar(data.nextEvent?.start),
+                            ),
                             const SizedBox(height: 24),
                             DashboardPriorities(
                               data: data,
