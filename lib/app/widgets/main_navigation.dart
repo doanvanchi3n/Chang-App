@@ -14,9 +14,13 @@ class MainNavigation extends StatelessWidget {
     this.onInbox,
     this.calendarActive = false,
     this.onCalendar,
+    this.progressActive = false,
+    this.onProgress,
   });
   final bool inboxActive;
   final bool calendarActive;
+  final bool progressActive;
+  final VoidCallback? onProgress;
   final VoidCallback? onHome;
   final VoidCallback? onInbox;
   final VoidCallback? onCalendar;
@@ -41,10 +45,18 @@ class MainNavigation extends StatelessWidget {
                 _item(
                   Icons.home_rounded,
                   'Hôm nay',
-                  !inboxActive && !calendarActive,
+                  !inboxActive && !calendarActive && !progressActive,
                   onHome,
                 ),
-                _item(Icons.flag_outlined, 'Mục tiêu', false, null),
+                _item(
+                  Icons.flag_outlined,
+                  'Mục tiêu',
+                  progressActive,
+                  onProgress ??
+                      (GoRouter.maybeOf(context) == null
+                          ? null
+                          : () => context.go('/progress')),
+                ),
                 _item(
                   Icons.check_box_outlined,
                   'Công việc',

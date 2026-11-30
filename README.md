@@ -18,6 +18,8 @@ Xem [lịch, hộp xác nhận và SQL cho thông báo](docs/11_DIALOGS_AND_NOTI
 để cấp quyền đọc/đánh dấu thông báo trên Supabase.
 Xem [xếp công việc vào lịch, xử lý trùng giờ và SQL FEAT-15/16](docs/13_FEAT15_16_SCHEDULING.md)
 cho các màn M25/W25 và M26/W26.
+Xem [mục tiêu, ghi nhận tiến độ và thói quen — FEAT-21/22/23/25/26](docs/14_GOALS_AND_HABITS.md)
+cho M31–M37 và file SQL cần chạy trên Supabase.
 
 ## Chạy dự án
 

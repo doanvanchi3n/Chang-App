@@ -11,6 +11,11 @@ import '../../features/projects/presentation/create_project_page.dart';
 import '../../features/projects/presentation/project_detail_page.dart';
 import '../../features/calendar/presentation/calendar_day_page.dart';
 import '../../features/calendar/presentation/schedule_task_page.dart';
+import '../../features/progress/presentation/progress_page.dart';
+import '../../features/goals/presentation/goal_form_page.dart';
+import '../../features/goals/presentation/goal_detail_page.dart';
+import '../../features/habits/presentation/habit_form_page.dart';
+import '../../features/habits/presentation/habit_detail_page.dart';
 import '../navigation.dart';
 
 final appRouterProvider = Provider<GoRouter>((ref) {
@@ -18,6 +23,30 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     navigatorKey: rootNavigatorKey,
     routes: [
       GoRoute(path: '/', builder: (context, state) => const StartupPage()),
+      GoRoute(
+        path: '/progress',
+        builder: (context, state) => ProgressPage(
+          initialTab: state.uri.queryParameters['tab'] ?? 'goals',
+        ),
+      ),
+      GoRoute(
+        path: '/goals/new',
+        builder: (context, state) => const GoalFormPage(),
+      ),
+      GoRoute(
+        path: '/goals/:id',
+        builder: (context, state) =>
+            GoalDetailPage(goalId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: '/habits/new',
+        builder: (context, state) => const HabitFormPage(),
+      ),
+      GoRoute(
+        path: '/habits/:id',
+        builder: (context, state) =>
+            HabitDetailPage(habitId: state.pathParameters['id']!),
+      ),
       GoRoute(
         path: '/calendar',
         builder: (context, state) => CalendarDayPage(

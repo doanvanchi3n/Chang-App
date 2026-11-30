@@ -7,6 +7,7 @@ import '../../../app/widgets/adaptive_content.dart';
 import '../../../app/widgets/choice_sheet.dart';
 import '../../../app/widgets/feature_surface.dart';
 import '../../tasks/presentation/task_detail_page.dart';
+import '../../habits/presentation/habit_detail_page.dart';
 import '../data/notification_repository.dart';
 import '../domain/app_notification.dart';
 
@@ -90,7 +91,14 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage>
         }
       }
       if (!mounted) return;
-      if (item.taskId != null) {
+      if (item.habitId != null) {
+        await Navigator.push(
+          context,
+          MaterialPageRoute<void>(
+            builder: (_) => HabitDetailPage(habitId: item.habitId!),
+          ),
+        );
+      } else if (item.taskId != null) {
         await Navigator.push(
           context,
           MaterialPageRoute<void>(
@@ -103,9 +111,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage>
           useSafeArea: true,
           showDragHandle: true,
           isScrollControlled: true,
-          constraints: const BoxConstraints(
-            maxWidth: AppLayout.maxSheetWidth,
-          ),
+          constraints: const BoxConstraints(maxWidth: AppLayout.maxSheetWidth),
           builder: (context) => SafeArea(
             top: false,
             child: ConstrainedBox(

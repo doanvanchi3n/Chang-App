@@ -35,12 +35,15 @@ Future<DateTime?> showChangDate(
   DateTime? initial,
   DateTime? now,
   DateTime? firstDate,
+  DateTime? lastDate,
   String title = 'Hạn hoàn thành',
   String confirmLabel = 'Chọn ngày',
 }) async {
   final today = DateUtils.dateOnly(now ?? DateTime.now());
   final minDate = DateUtils.dateOnly(firstDate ?? today);
-  final maxDate = DateTime(today.year + 20, 12, 31);
+  final maxDate = DateUtils.dateOnly(
+    lastDate ?? DateTime(today.year + 20, 12, 31),
+  );
   var selected = initial != null ? DateUtils.dateOnly(initial) : today;
   if (selected.isBefore(minDate)) selected = minDate;
   if (selected.isAfter(maxDate)) selected = maxDate;
@@ -137,23 +140,33 @@ Future<DateTime?> showChangDate(
                     runSpacing: 8,
                     children: [
                       for (final entry in [(0, 'Hôm nay'), (1, 'Ngày mai')])
-                        ActionChip(
-                          label: Text(entry.$2),
-                          avatar: const Icon(
-                            Icons.event_available,
-                            size: 18,
-                            color: changBlue,
-                          ),
-                          backgroundColor: changSoft,
-                          side: BorderSide.none,
-                          onPressed: () => setState(
-                            () => selected = DateTime(
+                        if (!DateTime(
                               today.year,
                               today.month,
                               today.day + entry.$1,
+                            ).isBefore(minDate) &&
+                            !DateTime(
+                              today.year,
+                              today.month,
+                              today.day + entry.$1,
+                            ).isAfter(maxDate))
+                          ActionChip(
+                            label: Text(entry.$2),
+                            avatar: const Icon(
+                              Icons.event_available,
+                              size: 18,
+                              color: changBlue,
+                            ),
+                            backgroundColor: changSoft,
+                            side: BorderSide.none,
+                            onPressed: () => setState(
+                              () => selected = DateTime(
+                                today.year,
+                                today.month,
+                                today.day + entry.$1,
+                              ),
                             ),
                           ),
-                        ),
                     ],
                   ),
                   const SizedBox(height: 20),
