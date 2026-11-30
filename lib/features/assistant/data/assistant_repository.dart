@@ -237,7 +237,9 @@ class AssistantRepository {
     cancellation.throwIfCancelled();
     final previous = await client
         .from('ai_plan_proposals')
-        .select('id,conversation_id,planning_request,draft_items,created_at')
+        .select(
+          'id,conversation_id,planning_request,draft_items,created_at,status,revision,data_snapshot,applied_at,reverted_at',
+        )
         .eq('user_id', user)
         .eq('id', proposalId)
         .maybeSingle()
@@ -254,18 +256,7 @@ class AssistantRepository {
           'Yêu cầu bản nháp đã thay đổi. Hãy kiểm tra lại thông tin.',
         );
       }
-      return AssistantDraftProposal(
-        id: proposalId,
-        request: savedRequest,
-        items: (previous['draft_items'] as List)
-            .map(
-              (item) => AssistantDraftItem.fromJson(
-                Map<String, dynamic>.from(item as Map),
-              ),
-            )
-            .toList(),
-        createdAt: DateTime.parse(previous['created_at'] as String),
-      );
+      return AssistantDraftProposal.fromJson(previous);
     }
     if (request.start.isBefore(DateTime.now().toUtc())) {
       throw const AssistantException(
@@ -324,11 +315,15 @@ class AssistantRepository {
         .timeout(const Duration(seconds: 15));
     final saved = Map<String, dynamic>.from(result as Map);
     cancellation.throwIfCancelled();
+    if (saved['planning_request'] != null) {
+      return AssistantDraftProposal.fromJson(saved);
+    }
     return AssistantDraftProposal(
       id: proposalId,
       request: checkedRequest,
       items: items,
       createdAt: DateTime.parse(saved['created_at'] as String),
+      conversationId: conversationId,
     );
   }
 }

@@ -215,6 +215,14 @@ class AssistantDraftItem {
   final DateTime start, end;
   final bool isBreak;
   int get minutes => end.difference(start).inMinutes;
+  AssistantDraftItem copyWith({DateTime? start, DateTime? end}) =>
+      AssistantDraftItem(
+        taskId: taskId,
+        title: title,
+        start: start ?? this.start,
+        end: end ?? this.end,
+        isBreak: isBreak,
+      );
   Map<String, dynamic> toJson() => {
     'task_id': taskId,
     'title': title,
@@ -238,11 +246,47 @@ class AssistantDraftProposal {
     required this.request,
     required this.items,
     required this.createdAt,
+    this.status = 'DRAFT',
+    this.revision = 1,
+    this.conversationId,
+    this.dataSnapshot = const {},
+    this.appliedAt,
+    this.revertedAt,
   });
   final String id;
   final AssistantPlanningRequest request;
   final List<AssistantDraftItem> items;
   final DateTime createdAt;
+  final String status;
+  final int revision;
+  final String? conversationId;
+  final Map<String, dynamic> dataSnapshot;
+  final DateTime? appliedAt, revertedAt;
+  bool get isDraft => status == 'DRAFT';
+  bool get isApplied => status == 'APPLIED';
+  factory AssistantDraftProposal.fromJson(Map<String, dynamic> json) =>
+      AssistantDraftProposal(
+        id: json['id'] as String,
+        request: AssistantPlanningRequest.fromJson(
+          Map<String, dynamic>.from(json['planning_request'] as Map),
+        ),
+        items: (json['draft_items'] as List)
+            .map(
+              (item) => AssistantDraftItem.fromJson(
+                Map<String, dynamic>.from(item as Map),
+              ),
+            )
+            .toList(),
+        createdAt: DateTime.parse(json['created_at'] as String),
+        status: json['status'] as String? ?? 'DRAFT',
+        revision: json['revision'] as int? ?? 1,
+        conversationId: json['conversation_id'] as String?,
+        dataSnapshot: Map<String, dynamic>.from(
+          json['data_snapshot'] as Map? ?? {},
+        ),
+        appliedAt: DateTime.tryParse(json['applied_at'] as String? ?? ''),
+        revertedAt: DateTime.tryParse(json['reverted_at'] as String? ?? ''),
+      );
 }
 
 /// Deterministic draft only: existing events are read and never mutated.

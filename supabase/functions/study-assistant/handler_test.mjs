@@ -78,3 +78,31 @@ test('A persisted reply is replayed without another provider invocation', async 
   } });
   assert.equal((await (await handler(request())).json()).message.content, 'Đã trả lời.');
 });
+test('Weekly notes are read only for the server-saved consent and exact owner/week', async () => {
+  let noteReads = 0;
+  const handler = createAssistantHandler({ env, fetcher: async (url, options) => {
+    if (url.endsWith('/auth/v1/user')) return json({ id: user });
+    if (url.includes('reply_to=')) return json([]);
+    if (url.endsWith('rpc/claim_assistant_reply')) return json({ state: 'claimed', attempt_id: 'attempt' });
+    if (url.includes('order=created_at')) return json([{ role: 'user', content: 'Nhìn lại cách học giúp mình.' }]);
+    if (url.includes('weekly_reviews?')) {
+      noteReads++;
+      assert.ok(url.includes(`user_id=eq.${user}`));
+      assert.ok(url.includes('week_start=eq.2030-10-07'));
+      assert.ok(url.includes('limit=1'));
+      return json([{ week_start: '2030-10-07', difficulty: 'Khó bắt đầu bài lớn', next_step: 'Chia nhỏ', helped: [] }]);
+    }
+    if (url.startsWith('https://ai.test')) {
+      assert.ok(options.body.includes('Khó bắt đầu bài lớn'));
+      return json({ choices: [{ message: { content: '{"reply":"Bạn có thể thử một bước nhỏ.","planning_intent":null}' } }] });
+    }
+    if (url.endsWith('rpc/finish_assistant_reply')) return json({ id: 'reply', role: 'assistant', conversation_id: conversation,
+      content: 'Bạn có thể thử một bước nhỏ.', created_at: '2030-10-08T12:01:00Z' });
+    assert.ok(!url.includes('/tasks?') && !url.includes('/schedule_events?'));
+    return json([{ id: messageId, created_at: '2030-10-08T12:00:00Z', context_data: {
+      use_selected_tasks: false, use_day_schedule: false, use_weekly_review: true, review_week: '2030-10-07',
+    } }]);
+  } });
+  assert.equal((await handler(request())).status, 200);
+  assert.equal(noteReads, 1);
+});
