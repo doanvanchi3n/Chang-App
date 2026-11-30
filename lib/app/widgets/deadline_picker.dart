@@ -34,13 +34,16 @@ Future<DateTime?> showChangDate(
   BuildContext context, {
   DateTime? initial,
   DateTime? now,
+  DateTime? firstDate,
   String title = 'Hạn hoàn thành',
   String confirmLabel = 'Chọn ngày',
 }) async {
   final today = DateUtils.dateOnly(now ?? DateTime.now());
-  var selected = initial != null && !DateUtils.dateOnly(initial).isBefore(today)
-      ? DateUtils.dateOnly(initial)
-      : today;
+  final minDate = DateUtils.dateOnly(firstDate ?? today);
+  final maxDate = DateTime(today.year + 20, 12, 31);
+  var selected = initial != null ? DateUtils.dateOnly(initial) : today;
+  if (selected.isBefore(minDate)) selected = minDate;
+  if (selected.isAfter(maxDate)) selected = maxDate;
   final date = await showDialog<DateTime>(
     context: context,
     builder: (context) => Theme(
@@ -125,8 +128,8 @@ Future<DateTime?> showChangDate(
                   CalendarDatePicker(
                     key: ValueKey(selected),
                     initialDate: selected,
-                    firstDate: today,
-                    lastDate: DateTime(today.year + 20, 12, 31),
+                    firstDate: minDate,
+                    lastDate: maxDate,
                     onDateChanged: (value) => setState(() => selected = value),
                   ),
                   Wrap(

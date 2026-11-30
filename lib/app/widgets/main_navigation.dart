@@ -1,6 +1,7 @@
 import 'app_layout.dart';
 
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../features/onboarding/presentation/pages/onboarding_page.dart';
 
@@ -11,10 +12,14 @@ class MainNavigation extends StatelessWidget {
     required this.inboxActive,
     this.onHome,
     this.onInbox,
+    this.calendarActive = false,
+    this.onCalendar,
   });
   final bool inboxActive;
+  final bool calendarActive;
   final VoidCallback? onHome;
   final VoidCallback? onInbox;
+  final VoidCallback? onCalendar;
 
   @override
   Widget build(BuildContext context) => Material(
@@ -33,7 +38,12 @@ class MainNavigation extends StatelessWidget {
             ),
             child: Row(
               children: [
-                _item(Icons.home_rounded, 'Hôm nay', !inboxActive, onHome),
+                _item(
+                  Icons.home_rounded,
+                  'Hôm nay',
+                  !inboxActive && !calendarActive,
+                  onHome,
+                ),
                 _item(Icons.flag_outlined, 'Mục tiêu', false, null),
                 _item(
                   Icons.check_box_outlined,
@@ -41,7 +51,15 @@ class MainNavigation extends StatelessWidget {
                   inboxActive,
                   onInbox,
                 ),
-                _item(Icons.calendar_today_outlined, 'Lịch', false, null),
+                _item(
+                  Icons.calendar_today_outlined,
+                  'Lịch',
+                  calendarActive,
+                  onCalendar ??
+                      (GoRouter.maybeOf(context) == null
+                          ? null
+                          : () => context.go('/calendar')),
+                ),
                 _item(
                   Icons.more_horiz,
                   'Thêm',

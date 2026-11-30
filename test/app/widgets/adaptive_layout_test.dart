@@ -5,6 +5,11 @@ import 'package:chang_app/app/widgets/adaptive_content.dart';
 import 'package:chang_app/app/widgets/app_layout.dart';
 import 'package:chang_app/app/widgets/feature_surface.dart';
 import 'package:chang_app/app/widgets/main_navigation.dart';
+import 'package:chang_app/features/calendar/data/schedule_repository.dart';
+import 'package:chang_app/features/calendar/domain/schedule_event.dart';
+import 'package:chang_app/features/calendar/presentation/calendar_day_page.dart';
+import 'package:chang_app/features/calendar/presentation/schedule_conflict_page.dart';
+import 'package:chang_app/features/calendar/presentation/schedule_task_page.dart';
 import 'package:chang_app/features/focus/application/focus_controller.dart';
 import 'package:chang_app/features/focus/data/audio/audio_library.dart';
 import 'package:chang_app/features/focus/data/audio/local_sound.dart';
@@ -123,6 +128,19 @@ class _Plans extends DailyPlanRepository {
   );
 }
 
+class _Schedule extends ScheduleRepository {
+  _Schedule(SupabaseClient client) : super(client, InboxRepository(client));
+  @override
+  Future<List<ScheduleEvent>> list(DateTime date) async => [
+    ScheduleEvent(
+      id: 'e1',
+      title: 'Tiếng Anh',
+      start: DateTime(2030, 10, 8, 19),
+      end: DateTime(2030, 10, 8, 20),
+    ),
+  ];
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() async {
@@ -187,6 +205,7 @@ void main() {
             ],
           ),
           dailyPlanRepositoryProvider.overrideWithValue(_Plans(client)),
+          scheduleRepositoryProvider.overrideWithValue(_Schedule(client)),
           dashboardProvider.overrideWith(
             (ref) async => DashboardData(
               name: 'Chiến',
@@ -256,6 +275,29 @@ void main() {
     'completed': const CompletedTasksPage(),
     'notifications': const NotificationsPage(),
     'plan': const DailyPlanPage(),
+    'calendar': CalendarDayPage(initialDay: DateTime(2030, 10, 8)),
+    'schedule_task': ScheduleTaskPage(
+      initialStart: DateTime(2030, 10, 8, 18),
+      initialTaskId: 't1',
+      initialSubtaskId: 's2',
+    ),
+    'schedule_conflict': ScheduleConflictPage(
+      proposed: ScheduleEvent(
+        id: 'draft',
+        title: 'Bước 2: thu thập và phân tích yêu cầu',
+        start: DateTime(2030, 10, 8, 19, 10),
+        end: DateTime(2030, 10, 8, 19, 35),
+      ),
+      taskTitle: _task.title,
+      events: [
+        ScheduleEvent(
+          id: 'e1',
+          title: 'Tiếng Anh',
+          start: DateTime(2030, 10, 8, 19),
+          end: DateTime(2030, 10, 8, 20),
+        ),
+      ],
+    ),
     'focus_prep': const FocusPrepPage(taskId: 't1'),
     'focus': const FocusSessionPage(),
     'intro': const OnboardingPage(autoForward: false),
@@ -278,7 +320,13 @@ void main() {
       ) async {
         await pump(tester, screen.value, size, scale);
         expect(tester.takeException(), isNull);
-        if (['home', 'inbox', 'tasks', 'projects'].contains(screen.key)) {
+        if ([
+          'home',
+          'inbox',
+          'tasks',
+          'projects',
+          'calendar',
+        ].contains(screen.key)) {
           if (size.width < 600) {
             expect(find.byType(MainNavigation), findsOneWidget);
             expect(find.byType(NavigationRail), findsNothing);

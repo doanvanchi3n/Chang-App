@@ -16,6 +16,8 @@ trước khi chạy các màn công việc. Với M17–M20, xem
 [luồng dự án, việc đã hoàn thành và file SQL FEAT-10/11](docs/10_PROJECTS_AND_COMPLETED_TASKS.md).
 Xem [lịch, hộp xác nhận và SQL cho thông báo](docs/11_DIALOGS_AND_NOTIFICATIONS.md)
 để cấp quyền đọc/đánh dấu thông báo trên Supabase.
+Xem [xếp công việc vào lịch, xử lý trùng giờ và SQL FEAT-15/16](docs/13_FEAT15_16_SCHEDULING.md)
+cho các màn M25/W25 và M26/W26.
 
 ## Chạy dự án
 

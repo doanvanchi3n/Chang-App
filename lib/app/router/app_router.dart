@@ -9,6 +9,8 @@ import '../../features/tasks/presentation/completed_tasks_page.dart';
 import '../../features/projects/presentation/project_list_page.dart';
 import '../../features/projects/presentation/create_project_page.dart';
 import '../../features/projects/presentation/project_detail_page.dart';
+import '../../features/calendar/presentation/calendar_day_page.dart';
+import '../../features/calendar/presentation/schedule_task_page.dart';
 import '../navigation.dart';
 
 final appRouterProvider = Provider<GoRouter>((ref) {
@@ -16,6 +18,26 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     navigatorKey: rootNavigatorKey,
     routes: [
       GoRoute(path: '/', builder: (context, state) => const StartupPage()),
+      GoRoute(
+        path: '/calendar',
+        builder: (context, state) => CalendarDayPage(
+          initialDay: DateTime.tryParse(
+            state.uri.queryParameters['date'] ?? '',
+          ),
+        ),
+      ),
+      GoRoute(
+        path: '/calendar/schedule',
+        builder: (context, state) => ScheduleTaskPage(
+          initialStart: DateTime.tryParse(
+            state.uri.queryParameters['start'] ?? '',
+          ),
+          initialTaskId: state.uri.queryParameters['task'],
+          initialSubtaskId: state.uri.queryParameters['step'],
+          initialDuration:
+              int.tryParse(state.uri.queryParameters['duration'] ?? '') ?? 25,
+        ),
+      ),
       GoRoute(
         path: '/notifications',
         builder: (context, state) => const NotificationsPage(),

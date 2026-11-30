@@ -16,7 +16,7 @@ import 'widgets/reopen_task_sheet.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_dimensions.dart';
 import '../domain/task_detail.dart';
-import 'daily_plan_page.dart';
+import '../../calendar/presentation/schedule_task_page.dart';
 import 'task_detail_provider.dart';
 import 'widgets/task_detail_widgets.dart';
 
@@ -241,7 +241,11 @@ class _TaskDetailPageState extends ConsumerState<TaskDetailPage> {
     }
     await Navigator.of(context).push<bool>(
       MaterialPageRoute(
-        builder: (_) => DailyPlanPage(initialTaskIds: [task.id]),
+        builder: (_) => ScheduleTaskPage(
+          initialTaskId: task.id,
+          initialSubtaskId: focusStep?.id,
+          initialDuration: task.expectedSessionMinutes(focusStep),
+        ),
       ),
     );
     if (mounted) {

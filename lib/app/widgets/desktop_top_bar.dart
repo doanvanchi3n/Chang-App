@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../features/onboarding/presentation/pages/onboarding_page.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_dimensions.dart';
 import 'app_layout.dart';
 
-enum DesktopNavTab { home, tasks }
+enum DesktopNavTab { home, tasks, calendar }
 
 const Color _topBarBlue = Color(0xFF1F66B5);
 const Color _topBarInk = Color(0xFF0E2A47);
@@ -17,6 +18,7 @@ class DesktopTopBar extends StatelessWidget {
     required this.activeTab,
     this.onTapHome,
     this.onTapTasks,
+    this.onTapCalendar,
     this.onTapAddTask,
     this.onRefresh,
     this.notificationAction,
@@ -26,6 +28,7 @@ class DesktopTopBar extends StatelessWidget {
   final DesktopNavTab activeTab;
   final VoidCallback? onTapHome;
   final VoidCallback? onTapTasks;
+  final VoidCallback? onTapCalendar;
   final VoidCallback? onTapAddTask;
   final VoidCallback? onRefresh;
   final Widget? notificationAction;
@@ -95,10 +98,14 @@ class DesktopTopBar extends StatelessWidget {
                             active: activeTab == DesktopNavTab.tasks,
                             onTap: onTapTasks,
                           ),
-                          const _NavTabItem(
+                          _NavTabItem(
                             label: 'Lịch',
-                            active: false,
-                            onTap: null,
+                            active: activeTab == DesktopNavTab.calendar,
+                            onTap:
+                                onTapCalendar ??
+                                (GoRouter.maybeOf(context) == null
+                                    ? null
+                                    : () => context.go('/calendar')),
                           ),
                           const _NavTabItem(
                             label: 'Tiến độ',
