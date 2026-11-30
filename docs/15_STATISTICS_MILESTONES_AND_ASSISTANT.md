@@ -58,6 +58,8 @@ không có sự kiện lịch nào được tạo. Thử lại cùng yêu cầu 
 
 ## Gán API cho hội thoại
 
+**Trạng thái bàn giao: chưa cấu hình API cho trợ lý AI; chưa kiểm tra kết nối provider thật.**
+
 Code Edge Function ở [study-assistant](../supabase/functions/study-assistant/index.ts).
 Bạn chỉ cần cấu hình endpoint, khóa và model phía Supabase; Flutter không chứa khóa AI.
 Endpoint nhận dạng Chat Completions JSON (`model`, `messages`, `stream: false`) và
