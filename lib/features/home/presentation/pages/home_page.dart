@@ -23,6 +23,9 @@ import '../../../tasks/presentation/task_detail_page.dart';
 import '../../../tasks/presentation/task_list_page.dart';
 import '../../data/dashboard_provider.dart';
 import '../widgets/dashboard_sections.dart';
+import '../../../personal/presentation/personal_runtime.dart';
+import '../../../personal/presentation/profile_page.dart';
+import '../../../personal/presentation/day_review_page.dart';
 
 class HomePage extends ConsumerStatefulWidget {
   const HomePage({super.key});
@@ -290,7 +293,12 @@ class _HomePageState extends ConsumerState<HomePage>
                           const SizedBox(width: 28),
                           SizedBox(
                             width: sidebarWidth,
-                            child: DashboardWeek(data: data),
+                            child: Column(
+                              children: [
+                                DashboardWeek(data: data),
+                                _reviewEntry(),
+                              ],
+                            ),
                           ),
                         ],
                       ),
@@ -371,12 +379,8 @@ class _HomePageState extends ConsumerState<HomePage>
                           onPressed: () =>
                               _openTaskPage(const NotificationsPage()),
                         ),
-                        const CircleAvatar(
-                          backgroundColor: Color(0xFFFFB6A5),
-                          child: Icon(
-                            Icons.person_outline,
-                            color: dashboardInk,
-                          ),
+                        PersonalAvatar(
+                          onTap: () => _openTaskPage(const ProfilePage()),
                         ),
                       ],
                     ),
@@ -455,6 +459,7 @@ class _HomePageState extends ConsumerState<HomePage>
                             _buildInboxTile(data),
                             const SizedBox(height: 20),
                             DashboardWeek(data: data),
+                            _reviewEntry(),
                             const SizedBox(height: 20),
                             _buildOverdueCard(data),
                           ],
@@ -507,6 +512,11 @@ class _HomePageState extends ConsumerState<HomePage>
     );
   }
 
+  Widget _reviewEntry() => TextButton.icon(
+    onPressed: () => _openTaskPage(const DayReviewPage()),
+    icon: const Icon(Icons.fact_check_outlined),
+    label: const Text('Rà soát cuối ngày'),
+  );
   Widget _buildInboxTile(DashboardData data) {
     return Material(
       color: const Color(0xFFF2F7FD),

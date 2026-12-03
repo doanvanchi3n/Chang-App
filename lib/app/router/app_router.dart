@@ -23,12 +23,31 @@ import '../../features/assistant/presentation/assistant_activity_page.dart';
 import '../../features/assistant/presentation/plan_preview_page.dart';
 import '../../features/goals/presentation/goal_edit_page.dart';
 import '../navigation.dart';
+import '../../features/personal/presentation/profile_page.dart';
+import '../../features/personal/presentation/experience_settings_page.dart';
+import '../../features/personal/presentation/day_review_page.dart';
 
 final appRouterProvider = Provider<GoRouter>((ref) {
   final router = GoRouter(
     navigatorKey: rootNavigatorKey,
     routes: [
       GoRoute(path: '/', builder: (context, state) => const StartupPage()),
+      GoRoute(
+        path: '/profile',
+        builder: (context, state) => const ProfilePage(),
+      ),
+      GoRoute(
+        path: '/settings',
+        builder: (context, state) => const ExperienceSettingsPage(),
+      ),
+      GoRoute(
+        path: '/day-review',
+        builder: (context, state) => DayReviewPage(
+          initialDay: DateTime.tryParse(
+            state.uri.queryParameters['date'] ?? '',
+          ),
+        ),
+      ),
       GoRoute(
         path: '/progress',
         builder: (context, state) =>
