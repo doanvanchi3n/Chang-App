@@ -28,12 +28,22 @@ class AppNotification {
   final String? referenceKind;
   String? get habitId => referenceKind == 'HABIT' ? referenceId : null;
   String? get goalId => referenceKind == 'GOAL' ? referenceId : null;
+  String? get scheduleId => referenceKind == 'SCHEDULE' ? referenceId : null;
+  String? get planId => referenceKind == 'AI_PLAN' ? referenceId : null;
+  bool get isSchedule =>
+      scheduleId != null ||
+      habitId != null ||
+      kind == NotificationKind.schedule;
   final NotificationKind kind;
   final bool isRead;
   final DateTime createdAt;
   final DateTime? scheduledAt;
   DateTime get deliveredAt => scheduledAt ?? createdAt;
-  String? get taskId => kind == NotificationKind.task ? referenceId : null;
+  String? get taskId =>
+      kind == NotificationKind.task &&
+          (referenceKind == null || referenceKind == 'TASK')
+      ? referenceId
+      : null;
   factory AppNotification.fromJson(Map<String, dynamic> row) => AppNotification(
     id: row['id'] as String,
     title: row['title'] as String,

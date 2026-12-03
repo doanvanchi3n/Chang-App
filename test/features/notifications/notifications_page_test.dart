@@ -47,16 +47,18 @@ class _Repository extends NotificationRepository {
   bool failRead = false, failWrite = false;
   final readIds = <String>[];
   int markAllCalls = 0;
-  AppNotification _read(AppNotification n) => AppNotification(
-    id: n.id,
-    title: n.title,
-    body: n.body,
-    kind: n.kind,
-    isRead: true,
-    createdAt: n.createdAt,
-    scheduledAt: n.scheduledAt,
-    referenceId: n.referenceId,
-  );
+  AppNotification _read(AppNotification n, {bool read = true}) =>
+      AppNotification(
+        id: n.id,
+        title: n.title,
+        body: n.body,
+        kind: n.kind,
+        isRead: read,
+        createdAt: n.createdAt,
+        scheduledAt: n.scheduledAt,
+        referenceId: n.referenceId,
+        referenceKind: n.referenceKind,
+      );
   @override
   Future<List<AppNotification>> list() async {
     if (failRead) throw StateError('offline');
@@ -68,6 +70,12 @@ class _Repository extends NotificationRepository {
     if (failWrite) throw StateError('offline');
     readIds.add(id);
     items = items.map((n) => n.id == id ? _read(n) : n).toList();
+  }
+
+  @override
+  Future<void> setRead(String id, bool read) async {
+    if (failWrite) throw StateError('offline');
+    items = items.map((n) => n.id == id ? _read(n, read: read) : n).toList();
   }
 
   @override
@@ -203,6 +211,17 @@ void main() {
     },
   );
 
+  testWidgets('read notification can become unread without changing a task', (
+    tester,
+  ) async {
+    await pump(tester);
+    await tap(tester, find.byTooltip('Tùy chọn thông báo').last);
+    await tap(tester, find.text('Đánh dấu chưa đọc'));
+    expect(repository.items.last.isRead, isFalse);
+    expect(find.text('Chưa đọc 3'), findsOneWidget);
+    expect(repository.readIds, isEmpty);
+    await tester.pumpWidget(const SizedBox());
+  });
   testWidgets('failure, retry and empty notifications are distinct states', (
     tester,
   ) async {

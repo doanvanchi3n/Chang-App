@@ -22,6 +22,7 @@ void main() {
       'test-key',
       authOptions: const AuthClientOptions(autoRefreshToken: false),
       httpClient: MockClient((request) async {
+        expect(request.url.path, '/rest/v1/visible_notifications');
         final query = request.url.queryParameters;
         expect(query['user_id'], 'eq.user-1');
         expect(query['offset'], '${calls * 100}');
@@ -67,12 +68,12 @@ void main() {
       'test-key',
       authOptions: const AuthClientOptions(autoRefreshToken: false),
       httpClient: MockClient((request) async {
-        expect(request.url.path, '/rest/v1/notifications');
-        expect(request.method, 'PATCH');
-        expect(request.url.queryParameters['user_id'], 'eq.user-1');
-        expect(jsonDecode(request.body), {'is_read': true});
         if (calls++ == 0) {
+          expect(request.url.path, '/rest/v1/notifications');
+          expect(request.method, 'PATCH');
+          expect(request.url.queryParameters['user_id'], 'eq.user-1');
           expect(request.url.queryParameters['id'], 'eq.n1');
+          expect(jsonDecode(request.body), {'is_read': true});
           return http.Response(
             '{"id":"n1"}',
             200,
@@ -80,11 +81,11 @@ void main() {
             headers: {'content-type': 'application/json'},
           );
         }
-        expect(request.url.queryParameters['is_read'], 'eq.false');
         expect(
-          request.url.queryParameters['or'],
-          contains('scheduled_at.is.null,scheduled_at.lte.'),
+          request.url.path,
+          '/rest/v1/rpc/mark_visible_notifications_read',
         );
+        expect(request.method, 'POST');
         return http.Response('', 204, request: request);
       }),
     );

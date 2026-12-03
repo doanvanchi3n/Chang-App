@@ -37,7 +37,7 @@ class NotificationRepository {
     final result = <AppNotification>[];
     for (var offset = 0; ; offset += 100) {
       final rows = await client
-          .from('notifications')
+          .from('visible_notifications')
           .select()
           .eq('user_id', user)
           .or(filter)
@@ -53,10 +53,14 @@ class NotificationRepository {
   }
 
   Future<void> markRead(String id) async {
+    await setRead(id, true);
+  }
+
+  Future<void> setRead(String id, bool read) async {
     final user = await inbox.ensureUserId();
     await client
         .from('notifications')
-        .update({'is_read': true})
+        .update({'is_read': read})
         .eq('user_id', user)
         .eq('id', id)
         .select('id')
@@ -65,13 +69,25 @@ class NotificationRepository {
   }
 
   Future<void> markAllRead() async {
-    final user = await inbox.ensureUserId();
+    await inbox.ensureUserId();
     await client
-        .from('notifications')
-        .update({'is_read': true})
-        .eq('user_id', user)
-        .eq('is_read', false)
-        .or(_deliveredFilter(DateTime.now()))
+        .rpc('mark_visible_notifications_read')
         .timeout(const Duration(seconds: 15));
+  }
+
+  Future<DateTime?> scheduleDay(String id) async {
+    final user = await inbox.ensureUserId();
+    final row = await client
+        .from('schedule_events')
+        .select('start_time')
+        .eq('user_id', user)
+        .eq('id', id)
+        .maybeSingle()
+        .timeout(const Duration(seconds: 15));
+    if (row == null) return null;
+    final time = DateTime.parse(row['start_time'] as String)
+        .toUtc()
+        .add(const Duration(hours: 7));
+    return DateTime(time.year, time.month, time.day);
   }
 }

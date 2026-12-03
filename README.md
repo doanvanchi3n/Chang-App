@@ -28,6 +28,8 @@ Xem [thống kê, đạt mốc và trợ lý — FEAT-24/28/29/30](docs/15_STATI
 cho M38–M44, các file SQL mới và cách gán API hội thoại qua Supabase Edge Function.
 Xem [xem trước, chỉnh sửa, áp dụng, hoàn tác và quyền dữ liệu — FEAT-31/32](docs/16_ASSISTANT_PLAN_LIFECYCLE.md)
 cho M45–M50 và migration cần chạy trước khi dùng các thao tác kế hoạch.
+Xem [thiết lập, hồ sơ, thông báo, cài đặt trải nghiệm và rà soát cuối ngày](docs/17_PERSONAL_SETUP_AND_DAY_REVIEW.md)
+cho M03/M04/M07–M10 và file SQL `20261203010000_personal_setup_experience_review.sql` cần chạy tiếp.
 
 ## Chạy dự án
 

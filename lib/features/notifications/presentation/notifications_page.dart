@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/widgets/app_layout.dart';
-import '../../../app/widgets/adaptive_content.dart';
+import '../../../core/utils/study_date.dart';
+import '../../calendar/presentation/calendar_day_page.dart';
+import '../../assistant/presentation/plan_preview_page.dart';
 import '../../../app/widgets/choice_sheet.dart';
 import '../../../app/widgets/feature_surface.dart';
 import '../../tasks/presentation/task_detail_page.dart';
@@ -28,7 +30,8 @@ class NotificationsPage extends ConsumerStatefulWidget {
 
 class _NotificationsPageState extends ConsumerState<NotificationsPage>
     with WidgetsBindingObserver {
-  bool _unreadOnly = false, _markingAll = false;
+  bool _unreadOnly = false, _markingAll = false, _unreadFirst = true;
+  bool _scheduleOnly = false;
   NotificationKind? _kind;
   final _busy = <String>{};
   @override
@@ -106,6 +109,30 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage>
             builder: (_) => GoalDetailPage(goalId: item.goalId!),
           ),
         );
+      } else if (item.scheduleId != null) {
+        final day = await ref
+            .read(notificationRepositoryProvider)
+            .scheduleDay(item.scheduleId!);
+        if (!mounted) return;
+        if (day == null) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Lịch này không còn tồn tại.')),
+          );
+          return;
+        }
+        await Navigator.push(
+          context,
+          MaterialPageRoute<void>(
+            builder: (_) => CalendarDayPage(initialDay: day),
+          ),
+        );
+      } else if (item.planId != null) {
+        await Navigator.push(
+          context,
+          MaterialPageRoute<void>(
+            builder: (_) => AssistantPlanLoaderPage(proposalId: item.planId!),
+          ),
+        );
       } else if (item.taskId != null) {
         await Navigator.push(
           context,
@@ -178,8 +205,36 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage>
     }
   }
 
+  Future<void> _toggleRead(AppNotification item) async {
+    if (_busy.isNotEmpty || _markingAll) return;
+    setState(() => _busy.add(item.id));
+    try {
+      if (item.isRead) {
+        await ref.read(notificationRepositoryProvider).setRead(item.id, false);
+      } else {
+        await ref.read(notificationRepositoryProvider).markRead(item.id);
+      }
+      if (mounted) await _refresh();
+    } catch (_) {
+      if (mounted) _writeError();
+    } finally {
+      if (mounted) setState(() => _busy.remove(item.id));
+    }
+  }
+
+  String _action(AppNotification n) => n.scheduleId != null
+      ? 'Xem lịch'
+      : n.habitId != null
+      ? 'Xem thói quen'
+      : n.goalId != null
+      ? 'Xem mục tiêu'
+      : n.planId != null
+      ? 'Xem thay đổi'
+      : n.taskId != null
+      ? 'Xem công việc'
+      : 'Xem chi tiết';
   String _time(DateTime timestamp) {
-    final local = timestamp.toLocal();
+    final local = timestamp.toUtc().add(const Duration(hours: 7));
     final time =
         '${local.hour.toString().padLeft(2, '0')}:${local.minute.toString().padLeft(2, '0')}';
     return '${local.day}/${local.month}/${local.year} · $time';
@@ -233,166 +288,215 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage>
               .where(
                 (item) =>
                     (!_unreadOnly || !item.isRead) &&
-                    (_kind == null || item.kind == _kind),
+                    (_scheduleOnly
+                        ? item.isSchedule
+                        : _kind == null || item.kind == _kind),
               )
               .toList();
-          final today = DateUtils.dateOnly(DateTime.now());
+          final today = studyToday();
           final groups = <String, List<AppNotification>>{};
           for (final item in visible) {
-            final label =
-                DateUtils.dateOnly(item.deliveredAt.toLocal()) == today
+            final label = studyToday(item.deliveredAt) == today
                 ? 'Hôm nay'
                 : 'Trước đó';
             groups.putIfAbsent(label, () => []).add(item);
           }
-          return AdaptiveColumns(
-            primaryFlex: 1,
-            secondaryFlex: 2,
-            primary: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: changSoft,
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.notifications_active_outlined,
-                        color: changBlue,
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          unread == 0
-                              ? 'Bạn đã đọc hết thông báo.'
-                              : 'Bạn có $unread thông báo chưa đọc.',
-                          style: const TextStyle(
-                            color: changInk,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: TextButton.icon(
-                    onPressed: unread == 0 || _markingAll || _busy.isNotEmpty
-                        ? null
-                        : _markAll,
-                    icon: const Icon(Icons.done_all),
-                    label: Text(
-                      _markingAll ? 'Đang cập nhật…' : 'Đánh dấu tất cả đã đọc',
+          for (final group in groups.values) {
+            group.sort((a, b) {
+              if (_unreadFirst && a.isRead != b.isRead) {
+                return a.isRead ? 1 : -1;
+              }
+              return b.deliveredAt.compareTo(a.deliveredAt);
+            });
+          }
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: changSoft,
+                      borderRadius: BorderRadius.circular(16),
                     ),
-                  ),
-                ),
-                Wrap(
-                  spacing: 10,
-                  runSpacing: 8,
-                  children: [
-                    ChoiceChip(
-                      label: const Text('Tất cả'),
-                      selected: !_unreadOnly,
-                      onSelected: (_) => setState(() => _unreadOnly = false),
-                    ),
-                    ChoiceChip(
-                      label: Text('Chưa đọc $unread'),
-                      selected: _unreadOnly,
-                      onSelected: (_) => setState(() => _unreadOnly = true),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                ChoiceField(
-                  label: 'Loại thông báo',
-                  value: _kind?.label ?? 'Tất cả loại',
-                  icon: Icons.filter_list,
-                  onTap: () async {
-                    final selected = await showChangChoices(
-                      context,
-                      title: 'Loại thông báo',
-                      subtitle: 'Chọn nội dung bạn muốn xem.',
-                      selected: _kind?.dbValue ?? '',
-                      choices: [
-                        const ChangChoice(
-                          '',
-                          'Tất cả loại',
-                          icon: Icons.notifications_outlined,
-                        ),
-                        for (final kind in NotificationKind.values)
-                          ChangChoice(
-                            kind.dbValue,
-                            kind.label,
-                            icon: _kindIcon(kind),
-                          ),
-                      ],
-                    );
-                    if (mounted && selected != null) {
-                      setState(
-                        () => _kind = selected.isEmpty
-                            ? null
-                            : NotificationKind.fromDb(selected),
-                      );
-                    }
-                  },
-                ),
-              ],
-            ),
-            secondary: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (visible.isEmpty)
-                  FeatureCard(
-                    child: Column(
+                    child: Row(
                       children: [
                         const Icon(
-                          Icons.notifications_none,
-                          color: changMuted,
-                          size: 48,
+                          Icons.notifications_active_outlined,
+                          color: changBlue,
                         ),
-                        const SizedBox(height: 12),
-                        Text(
-                          items.isEmpty
-                              ? 'Chưa có thông báo'
-                              : 'Không có thông báo phù hợp',
-                          style: const TextStyle(
-                            color: changInk,
-                            fontSize: 18,
-                            fontWeight: FontWeight.w700,
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            unread == 0
+                                ? 'Bạn đã đọc hết thông báo.'
+                                : 'Bạn có $unread thông báo chưa đọc.',
+                            style: const TextStyle(
+                              color: changInk,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
-                        const SizedBox(height: 8),
-                        const Text(
-                          'Các thông báo mới sẽ xuất hiện tại đây.',
-                          style: TextStyle(color: changMuted),
-                          textAlign: TextAlign.center,
-                        ),
                       ],
-                    ),
-                  ),
-                for (final group in groups.entries) ...[
-                  Text(
-                    group.key,
-                    style: const TextStyle(
-                      color: changInk,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
                     ),
                   ),
                   const SizedBox(height: 12),
-                  for (final item in group.value)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: _card(item),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton.icon(
+                      onPressed: unread == 0 || _markingAll || _busy.isNotEmpty
+                          ? null
+                          : _markAll,
+                      icon: const Icon(Icons.done_all),
+                      label: Text(
+                        _markingAll
+                            ? 'Đang cập nhật…'
+                            : 'Đánh dấu tất cả đã đọc',
+                      ),
                     ),
+                  ),
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 8,
+                    children: [
+                      ChoiceChip(
+                        label: const Text('Tất cả'),
+                        selected: !_unreadOnly,
+                        onSelected: (_) => setState(() => _unreadOnly = false),
+                      ),
+                      ChoiceChip(
+                        label: Text('Chưa đọc $unread'),
+                        selected: _unreadOnly,
+                        onSelected: (_) => setState(() => _unreadOnly = true),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 8,
+                    children: [
+                      FilterChip(
+                        label: const Text('Nhắc lịch'),
+                        selected: _scheduleOnly,
+                        onSelected: (v) => setState(() {
+                          _scheduleOnly = v;
+                          _kind = null;
+                        }),
+                      ),
+                      FilterChip(
+                        label: const Text('Công việc'),
+                        selected:
+                            !_scheduleOnly && _kind == NotificationKind.task,
+                        onSelected: (v) => setState(() {
+                          _scheduleOnly = false;
+                          _kind = v ? NotificationKind.task : null;
+                        }),
+                      ),
+                      FilterChip(
+                        label: const Text('Ưu tiên chưa đọc'),
+                        selected: _unreadFirst,
+                        onSelected: (v) => setState(() => _unreadFirst = v),
+                      ),
+                      TextButton.icon(
+                        onPressed: () =>
+                            GoRouter.maybeOf(context)?.push('/settings'),
+                        icon: const Icon(Icons.settings_outlined),
+                        label: const Text('Cài đặt thông báo'),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  ChoiceField(
+                    label: 'Loại thông báo',
+                    value: _kind?.label ?? 'Tất cả loại',
+                    icon: Icons.filter_list,
+                    onTap: () async {
+                      final selected = await showChangChoices(
+                        context,
+                        title: 'Loại thông báo',
+                        subtitle: 'Chọn nội dung bạn muốn xem.',
+                        selected: _kind?.dbValue ?? '',
+                        choices: [
+                          const ChangChoice(
+                            '',
+                            'Tất cả loại',
+                            icon: Icons.notifications_outlined,
+                          ),
+                          for (final kind in NotificationKind.values)
+                            ChangChoice(
+                              kind.dbValue,
+                              kind.label,
+                              icon: _kindIcon(kind),
+                            ),
+                        ],
+                      );
+                      if (mounted && selected != null) {
+                        setState(() {
+                          _scheduleOnly = false;
+                          _kind = selected.isEmpty
+                              ? null
+                              : NotificationKind.fromDb(selected);
+                        });
+                      }
+                    },
+                  ),
                 ],
-              ],
-            ),
+              ),
+              const SizedBox(height: 24),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (visible.isEmpty)
+                    FeatureCard(
+                      child: Column(
+                        children: [
+                          const Icon(
+                            Icons.notifications_none,
+                            color: changMuted,
+                            size: 48,
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            items.isEmpty
+                                ? 'Chưa có thông báo'
+                                : 'Không có thông báo phù hợp',
+                            style: const TextStyle(
+                              color: changInk,
+                              fontSize: 18,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          const Text(
+                            'Các thông báo mới sẽ xuất hiện tại đây.',
+                            style: TextStyle(color: changMuted),
+                            textAlign: TextAlign.center,
+                          ),
+                        ],
+                      ),
+                    ),
+                  for (final group in groups.entries) ...[
+                    Text(
+                      group.key,
+                      style: const TextStyle(
+                        color: changInk,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    for (final item in group.value)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: _card(item),
+                      ),
+                  ],
+                ],
+              ),
+            ],
           );
         },
       ),
@@ -459,8 +563,27 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage>
                         ),
                     ],
                   ),
+                  TextButton(
+                    onPressed: _markingAll || _busy.isNotEmpty
+                        ? null
+                        : () => _open(item),
+                    child: Text(_action(item)),
+                  ),
                 ],
               ),
+            ),
+            PopupMenuButton<String>(
+              tooltip: 'Tùy chọn thông báo',
+              enabled: !_markingAll && _busy.isEmpty,
+              onSelected: (_) => _toggleRead(item),
+              itemBuilder: (_) => [
+                PopupMenuItem(
+                  value: 'read',
+                  child: Text(
+                    item.isRead ? 'Đánh dấu chưa đọc' : 'Đánh dấu đã đọc',
+                  ),
+                ),
+              ],
             ),
           ],
         ),
