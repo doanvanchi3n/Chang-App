@@ -15,8 +15,12 @@ class OnboardingStore {
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getString(profileKey);
     if (raw == null) return false;
-    final profile = jsonDecode(raw) as Map<String, dynamic>;
-    return profile['has_completed_onboarding'] == true;
+    try {
+      final profile = jsonDecode(raw);
+      return profile is Map && profile['has_completed_onboarding'] == true;
+    } on FormatException {
+      return false;
+    }
   }
 
   Future<void> complete() async {

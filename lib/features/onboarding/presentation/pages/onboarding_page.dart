@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/onboarding_store.dart';
 import '../widgets/intro_content.dart';
+import '../../../personal/presentation/study_setup_page.dart';
 
 class OnboardingPage extends ConsumerStatefulWidget {
   const OnboardingPage({super.key, this.autoForward = true});
@@ -15,6 +16,7 @@ class OnboardingPage extends ConsumerStatefulWidget {
 class _OnboardingPageState extends ConsumerState<OnboardingPage> {
   bool _saving = false;
   bool _completionRequested = false;
+  bool _setupFinished = false;
   String? _error;
 
   Future<void> _complete() async {
@@ -30,6 +32,14 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
       _error = null;
     });
     try {
+      if (!_setupFinished) {
+        final finished = await Navigator.push<bool>(
+          context,
+          MaterialPageRoute(builder: (_) => const StudySetupPage()),
+        );
+        if (!mounted || finished != true) return;
+        _setupFinished = true;
+      }
       await ref.read(onboardingStoreProvider).complete();
       if (mounted) ref.invalidate(onboardingCompletedProvider);
     } catch (_) {
