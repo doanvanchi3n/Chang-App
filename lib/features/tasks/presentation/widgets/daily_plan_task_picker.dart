@@ -1,3 +1,4 @@
+import '../../../personal/presentation/personal_runtime.dart';
 import '../../../../app/widgets/app_layout.dart';
 
 import 'package:flutter/material.dart';
@@ -299,11 +300,13 @@ class _PickerMessage extends StatelessWidget {
     ),
     child: LayoutBuilder(
       builder: (context, constraints) {
-        final mascot = SvgPicture.asset(
-          'assets/mascot/checktask.svg',
-          width: 80,
-          height: 88,
-          excludeFromSemantics: true,
+        final mascot = Companion(
+          child: SvgPicture.asset(
+            'assets/mascot/checktask.svg',
+            width: 80,
+            height: 88,
+            excludeFromSemantics: true,
+          ),
         );
         final message = Column(
           crossAxisAlignment: CrossAxisAlignment.start,

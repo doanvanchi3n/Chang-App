@@ -1,3 +1,5 @@
+import '../../personal/presentation/personal_runtime.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -107,16 +109,20 @@ class _PlanGenerationPageState extends ConsumerState<PlanGenerationPage> {
                 children: [
                   const SizedBox(height: 24),
                   if (_busy)
-                    SvgPicture.asset(
-                      'assets/mascot/reading.svg',
-                      height: 170,
-                      semanticsLabel: 'Chặng đang chuẩn bị kế hoạch',
+                    Companion(
+                      child: SvgPicture.asset(
+                        'assets/mascot/reading.svg',
+                        height: 170,
+                        semanticsLabel: 'Chặng đang chuẩn bị kế hoạch',
+                      ),
                     )
                   else
-                    Image.asset(
-                      'assets/mascot/mascot_m49.png',
-                      height: 170,
-                      semanticLabel: 'Chặng đang xem lại kế hoạch',
+                    Companion(
+                      child: Image.asset(
+                        'assets/mascot/mascot_m49.png',
+                        height: 170,
+                        semanticLabel: 'Chặng đang xem lại kế hoạch',
+                      ),
                     ),
                   const SizedBox(height: 20),
                   Text(

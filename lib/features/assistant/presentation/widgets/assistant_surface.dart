@@ -8,6 +8,7 @@ import '../../../../app/widgets/desktop_top_bar.dart';
 import '../../../../app/widgets/feature_surface.dart';
 import '../../../tasks/presentation/create_task_page.dart';
 import '../../domain/assistant.dart';
+import '../../../notifications/presentation/notification_bell.dart';
 
 String assistantErrorMessage(Object error) {
   if (error is AssistantException) return error.message;
@@ -93,6 +94,7 @@ class AssistantSurface extends StatelessWidget {
         onCalendar: () => go('/calendar'),
         onProgress: () => go('/progress'),
         onAssistant: () => go('/assistant'),
+        onPersonal: () => go('/profile'),
         child: Column(
           children: [
             if (desktop)
@@ -103,6 +105,11 @@ class AssistantSurface extends StatelessWidget {
                 onTapCalendar: () => go('/calendar'),
                 onTapProgress: () => go('/progress'),
                 onTapAssistant: () => go('/assistant'),
+                onTapProfile: () => go('/profile'),
+                onTapSettings: () => go('/settings'),
+                notificationAction: NotificationBell(
+                  onPressed: () => go('/notifications'),
+                ),
                 onTapAddTask: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
                     builder: (_) => const CreateTaskPage(),

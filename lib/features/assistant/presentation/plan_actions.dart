@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/widgets/confirmation_dialog.dart';
 import '../../calendar/data/schedule_repository.dart';
 import '../../home/data/dashboard_provider.dart';
+import '../../notifications/data/notification_repository.dart';
 import '../data/plan_lifecycle_repository.dart';
 import '../domain/assistant.dart';
 
@@ -13,6 +14,7 @@ void refreshAssistantPlan(WidgetRef ref, String id) {
   ref.invalidate(assistantDraftCalendarProvider);
   ref.invalidate(scheduleEventsProvider);
   ref.invalidate(dashboardProvider);
+  ref.invalidate(notificationListProvider);
 }
 
 Future<AssistantDraftProposal?> undoAssistantPlan(

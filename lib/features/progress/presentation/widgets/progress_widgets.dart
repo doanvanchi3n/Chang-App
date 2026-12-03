@@ -1,3 +1,5 @@
+import '../../../personal/presentation/personal_runtime.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
@@ -44,6 +46,9 @@ class ProgressSurface extends StatelessWidget {
             onTapTasks: () => go('/tasks'),
             onTapCalendar: () => go('/calendar'),
             onTapProgress: () => go('/progress'),
+            onTapAssistant: () => go('/assistant'),
+            onTapProfile: () => go('/profile'),
+            onTapSettings: () => go('/settings'),
             notificationAction: NotificationBell(
               onPressed: () => go('/notifications'),
             ),
@@ -286,11 +291,13 @@ class LearningMascot extends StatelessWidget {
     color: const Color(0xFFFFF9E9),
     child: Column(
       children: [
-        SvgPicture.asset(
-          'assets/mascot/reading.svg',
-          width: 110,
-          height: 110,
-          semanticsLabel: 'Linh vật Chặng đọc sách',
+        Companion(
+          child: SvgPicture.asset(
+            'assets/mascot/reading.svg',
+            width: 110,
+            height: 110,
+            semanticsLabel: 'Linh vật Chặng đọc sách',
+          ),
         ),
         const SizedBox(height: 12),
         Text(

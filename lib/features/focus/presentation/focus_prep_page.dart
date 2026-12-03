@@ -1,3 +1,4 @@
+import '../../personal/presentation/personal_runtime.dart';
 import '../../../app/widgets/app_layout.dart';
 import '../../../app/widgets/adaptive_content.dart';
 
@@ -35,6 +36,8 @@ class _FocusPrepPageState extends ConsumerState<FocusPrepPage> {
   @override
   void initState() {
     super.initState();
+    _duration = ref.read(personalRuntimeProvider).setup.focusMinutes;
+    _custom.text = '$_duration';
     _taskId = widget.taskId;
     _step = widget.initialStep;
     _stepChosen = widget.initialStep != null;
@@ -234,13 +237,15 @@ class _FocusPrepPageState extends ConsumerState<FocusPrepPage> {
                     child: const Text('Đổi công việc'),
                   ),
                 ),
-                Image.asset(
-                  'assets/mascot/mascot_m27.png',
-                  height: 155,
-                  fit: BoxFit.contain,
-                  gaplessPlayback: true,
-                  filterQuality: FilterQuality.medium,
-                  semanticLabel: 'Chặng chuẩn bị đọc sách',
+                Companion(
+                  child: Image.asset(
+                    'assets/mascot/mascot_m27.png',
+                    height: 155,
+                    fit: BoxFit.contain,
+                    gaplessPlayback: true,
+                    filterQuality: FilterQuality.medium,
+                    semanticLabel: 'Chặng chuẩn bị đọc sách',
+                  ),
                 ),
                 const SizedBox(height: 10),
                 const Text(

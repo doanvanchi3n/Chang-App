@@ -1,9 +1,5 @@
-import 'app_layout.dart';
-
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-
-import '../../features/onboarding/presentation/pages/onboarding_page.dart';
 
 /// The dashboard and Inbox share the same destinations and active-tab rules.
 class MainNavigation extends StatelessWidget {
@@ -16,7 +12,13 @@ class MainNavigation extends StatelessWidget {
     this.onCalendar,
     this.progressActive = false,
     this.onProgress,
+    this.personalActive = false,
+    this.assistantActive = false,
+    this.onPersonal,
+    this.onAssistant,
   });
+  final bool personalActive, assistantActive;
+  final VoidCallback? onPersonal, onAssistant;
   final bool inboxActive;
   final bool calendarActive;
   final bool progressActive;
@@ -26,105 +28,61 @@ class MainNavigation extends StatelessWidget {
   final VoidCallback? onCalendar;
 
   @override
-  Widget build(BuildContext context) => Material(
-    color: Colors.white,
-    child: SafeArea(
-      top: false,
-      child: Container(
-        decoration: const BoxDecoration(
-          border: Border(top: BorderSide(color: Color(0xFFD8E7FF))),
-        ),
-        child: Center(
-          heightFactor: 1,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(
-              maxWidth: AppLayout.tabletBreakpoint,
-            ),
-            child: Row(
-              children: [
-                _item(
-                  Icons.home_rounded,
-                  'Hôm nay',
-                  !inboxActive && !calendarActive && !progressActive,
-                  onHome,
-                ),
-                _item(
-                  Icons.flag_outlined,
-                  'Mục tiêu',
-                  progressActive,
-                  onProgress ??
-                      (GoRouter.maybeOf(context) == null
-                          ? null
-                          : () => context.go('/progress')),
-                ),
-                _item(
-                  Icons.check_box_outlined,
-                  'Công việc',
-                  inboxActive,
-                  onInbox,
-                ),
-                _item(
-                  Icons.calendar_today_outlined,
-                  'Lịch',
-                  calendarActive,
-                  onCalendar ??
-                      (GoRouter.maybeOf(context) == null
-                          ? null
-                          : () => context.go('/calendar')),
-                ),
-                _item(
-                  Icons.more_horiz,
-                  'Thêm',
-                  false,
-                  () => showModalBottomSheet<void>(
-                    context: context,
-                    showDragHandle: true,
-                    builder: (sheetContext) => SafeArea(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          ListTile(
-                            leading: const Icon(Icons.chat_bubble_outline),
-                            title: const Text('Trợ lý AI'),
-                            onTap: () {
-                              Navigator.of(sheetContext).pop();
-                              GoRouter.maybeOf(context)?.go('/assistant');
-                            },
-                          ),
-                          ListTile(
-                            leading: const Icon(Icons.bar_chart),
-                            title: const Text('Thống kê học tập'),
-                            onTap: () {
-                              Navigator.of(sheetContext).pop();
-                              GoRouter.maybeOf(context)
-                                  ?.go('/progress?tab=statistics');
-                            },
-                          ),
-                          ListTile(
-                            leading: const Icon(Icons.waving_hand_outlined),
-                            title: const Text('Xem lại giới thiệu Chặng'),
-                            onTap: () {
-                              Navigator.of(sheetContext).pop();
-                              Navigator.of(context).push(
-                                MaterialPageRoute<void>(
-                                  builder: (_) =>
-                                      const OnboardingPage(autoForward: false),
-                                ),
-                              );
-                            },
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
+  Widget build(BuildContext context) {
+    final router = GoRouter.maybeOf(context);
+    return Material(
+      color: Colors.white,
+      child: SafeArea(
+        top: false,
+        child: Container(
+          decoration: const BoxDecoration(
+            border: Border(top: BorderSide(color: Color(0xFFD8E7FF))),
+          ),
+          child: Row(
+            children: [
+              _item(
+                Icons.home_outlined,
+                'Hôm nay',
+                !inboxActive &&
+                    !calendarActive &&
+                    !progressActive &&
+                    !personalActive &&
+                    !assistantActive,
+                onHome,
+              ),
+              _item(
+                Icons.check_box_outlined,
+                'Công việc',
+                inboxActive,
+                onInbox,
+              ),
+              _item(
+                Icons.calendar_today_outlined,
+                'Lịch',
+                calendarActive,
+                onCalendar ??
+                    (router == null ? null : () => router.go('/calendar')),
+              ),
+              _item(
+                Icons.auto_awesome_outlined,
+                'Trợ lý AI',
+                assistantActive,
+                onAssistant ??
+                    (router == null ? null : () => router.go('/assistant')),
+              ),
+              _item(
+                Icons.person_outline,
+                'Cá nhân',
+                personalActive || progressActive,
+                onPersonal ??
+                    (router == null ? null : () => router.go('/profile')),
+              ),
+            ],
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 
   Widget _item(
     IconData icon,

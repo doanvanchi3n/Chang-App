@@ -1,3 +1,5 @@
+import '../../../personal/presentation/personal_runtime.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -983,11 +985,13 @@ class _AssistantHintBanner extends StatelessWidget {
             ),
           ),
           const SizedBox(width: AppSpacing.s8),
-          SvgPicture.asset(
-            'assets/mascot/checktask.svg',
-            width: 72,
-            height: 72,
-            semanticsLabel: 'Linh vật Chặng gợi ý chia nhỏ bước',
+          Companion(
+            child: SvgPicture.asset(
+              'assets/mascot/checktask.svg',
+              width: 72,
+              height: 72,
+              semanticsLabel: 'Linh vật Chặng gợi ý chia nhỏ bước',
+            ),
           ),
         ],
       ),

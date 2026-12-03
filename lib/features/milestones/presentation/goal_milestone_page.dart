@@ -1,3 +1,5 @@
+import '../../personal/presentation/personal_runtime.dart';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -104,10 +106,12 @@ class GoalMilestonePage extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 18),
-                  Image.asset(
-                    'assets/mascot/mascot_m30.png',
-                    height: AppLayout.isMobile(context) ? 160 : 210,
-                    semanticLabel: 'Chặng chúc mừng bạn đạt mục tiêu',
+                  Companion(
+                    child: Image.asset(
+                      'assets/mascot/mascot_m30.png',
+                      height: AppLayout.isMobile(context) ? 160 : 210,
+                      semanticLabel: 'Chặng chúc mừng bạn đạt mục tiêu',
+                    ),
                   ),
                   const SizedBox(height: 12),
                   Semantics(

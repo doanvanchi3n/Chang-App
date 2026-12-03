@@ -18,8 +18,12 @@ class AdaptiveNavigationFrame extends StatelessWidget {
     this.onProgress,
     this.assistantSelected = false,
     this.onAssistant,
+    this.personalSelected = false,
+    this.onPersonal,
   });
 
+  final bool personalSelected;
+  final VoidCallback? onPersonal;
   final Widget child;
   final bool workSelected;
   final bool calendarSelected;
@@ -41,7 +45,9 @@ class AdaptiveNavigationFrame extends StatelessWidget {
           right: false,
           child: NavigationRail(
             key: const ValueKey('tablet-navigation-rail'),
-            selectedIndex: assistantSelected
+            selectedIndex: personalSelected
+                ? 5
+                : assistantSelected
                 ? 4
                 : progressSelected
                 ? 3
@@ -53,6 +59,13 @@ class AdaptiveNavigationFrame extends StatelessWidget {
             scrollable: true,
             labelType: NavigationRailLabelType.all,
             onDestinationSelected: (index) {
+              if (index == 5) {
+                if (onPersonal != null) {
+                  onPersonal!();
+                } else {
+                  GoRouter.maybeOf(context)?.go('/profile');
+                }
+              }
               if (index == 0) onHome();
               if (index == 1) onWork();
               if (index == 2) {
@@ -113,9 +126,13 @@ class AdaptiveNavigationFrame extends StatelessWidget {
               ),
               NavigationRailDestination(
                 icon: const Icon(Icons.chat_bubble_outline),
-                label: const Text('Trợ lý'),
+                label: const Text('Trợ lý AI'),
                 disabled:
                     onAssistant == null && GoRouter.maybeOf(context) == null,
+              ),
+              const NavigationRailDestination(
+                icon: Icon(Icons.person_outline),
+                label: Text('Cá nhân'),
               ),
             ],
           ),

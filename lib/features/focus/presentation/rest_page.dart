@@ -1,3 +1,5 @@
+import '../../personal/presentation/personal_runtime.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -5,18 +7,19 @@ import 'package:flutter/material.dart';
 import '../../../app/widgets/feature_surface.dart';
 
 class RestPage extends StatefulWidget {
-  const RestPage({super.key});
+  const RestPage({super.key, this.minutes = 5});
+  final int minutes;
   @override
   State<RestPage> createState() => _RestPageState();
 }
 
 class _RestPageState extends State<RestPage> {
-  final _end = DateTime.now().add(const Duration(minutes: 5));
+  late final _end = DateTime.now().add(Duration(minutes: widget.minutes));
   Timer? _timer;
   int get _remaining =>
       ((_end.difference(DateTime.now()).inMilliseconds + 999) ~/ 1000).clamp(
         0,
-        300,
+        widget.minutes * 60,
       );
   @override
   void initState() {
@@ -39,13 +42,15 @@ class _RestPageState extends State<RestPage> {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Image.asset(
-          'assets/mascot/mascot_m29.png',
-          height: 200,
-          fit: BoxFit.contain,
-          gaplessPlayback: true,
-          filterQuality: FilterQuality.medium,
-          semanticLabel: 'Chặng đang nghỉ ngơi',
+        Companion(
+          child: Image.asset(
+            'assets/mascot/mascot_m29.png',
+            height: 200,
+            fit: BoxFit.contain,
+            gaplessPlayback: true,
+            filterQuality: FilterQuality.medium,
+            semanticLabel: 'Chặng đang nghỉ ngơi',
+          ),
         ),
         const SizedBox(height: 24),
         Text(

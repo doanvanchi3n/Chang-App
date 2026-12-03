@@ -1,3 +1,5 @@
+import '../../personal/presentation/personal_runtime.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -67,11 +69,16 @@ class _FocusSummaryState extends ConsumerState<FocusSummary> {
       );
       if (!success || !mounted) return;
     }
+    final breakMinutes = ref.read(personalRuntimeProvider).setup.breakMinutes;
     final milestones = ref.read(milestoneRepositoryProvider);
     final nav = rootNavigatorKey.currentState!;
     nav.popUntil((route) => route.isFirst);
-    if (rest) {
-      nav.push(MaterialPageRoute<void>(builder: (_) => const RestPage()));
+    if (rest && breakMinutes > 0) {
+      nav.push(
+        MaterialPageRoute<void>(
+          builder: (_) => RestPage(minutes: breakMinutes),
+        ),
+      );
     }
     unawaited(celebrateReachedGoals(milestones));
   }
@@ -98,14 +105,16 @@ class _FocusSummaryState extends ConsumerState<FocusSummary> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Center(
-          child: Image.asset(
-            'assets/mascot/mascot_m30.png',
-            key: const ValueKey('mascot-summary'),
-            height: isDesktop ? 156 : 136,
-            fit: BoxFit.contain,
-            gaplessPlayback: true,
-            filterQuality: FilterQuality.medium,
-            semanticLabel: 'Chặng ghi nhận phiên học',
+          child: Companion(
+            child: Image.asset(
+              'assets/mascot/mascot_m30.png',
+              key: const ValueKey('mascot-summary'),
+              height: isDesktop ? 156 : 136,
+              fit: BoxFit.contain,
+              gaplessPlayback: true,
+              filterQuality: FilterQuality.medium,
+              semanticLabel: 'Chặng ghi nhận phiên học',
+            ),
           ),
         ),
         SizedBox(height: isDesktop ? 14 : 12),
@@ -597,7 +606,7 @@ class _WeeklySummaryBanner extends StatelessWidget {
   }
 }
 
-class _SummaryActionButtons extends StatelessWidget {
+class _SummaryActionButtons extends ConsumerWidget {
   const _SummaryActionButtons({
     required this.isDesktop,
     required this.busy,
@@ -613,7 +622,8 @@ class _SummaryActionButtons extends StatelessWidget {
   final VoidCallback onSaveAndHome;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final minutes = ref.watch(personalRuntimeProvider).setup.breakMinutes;
     final primary = FilledButton(
       onPressed: busy ? null : onSaveAndRest,
       style: FilledButton.styleFrom(
@@ -629,8 +639,10 @@ class _SummaryActionButtons extends StatelessWidget {
         busy
             ? 'Đang lưu…'
             : saved
-            ? 'Nghỉ 5 phút'
-            : 'Lưu và nghỉ 5 phút',
+            ? (minutes == 0 ? 'Về hôm nay' : 'Nghỉ $minutes phút')
+            : (minutes == 0
+                  ? 'Lưu và về hôm nay'
+                  : 'Lưu và nghỉ $minutes phút'),
       ),
     );
 

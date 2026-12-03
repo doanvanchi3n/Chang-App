@@ -1,3 +1,5 @@
+import '../../../personal/presentation/personal_runtime.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
@@ -451,11 +453,13 @@ class DashboardWeek extends StatelessWidget {
               ),
           ],
         );
-        final mascot = SvgPicture.asset(
-          'assets/mascot/reading.svg',
-          width: 150,
-          height: 160,
-          semanticsLabel: 'Linh vật Chặng đang đọc sách',
+        final mascot = Companion(
+          child: SvgPicture.asset(
+            'assets/mascot/reading.svg',
+            width: 150,
+            height: 160,
+            semanticsLabel: 'Linh vật Chặng đang đọc sách',
+          ),
         );
         if (constraints.maxWidth < 360 ||
             MediaQuery.textScalerOf(context).scale(16) > 22) {

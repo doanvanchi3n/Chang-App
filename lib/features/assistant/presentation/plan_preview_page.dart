@@ -1,3 +1,5 @@
+import '../../personal/presentation/personal_runtime.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -171,11 +173,13 @@ class _PlanDraftPreviewPageState extends ConsumerState<PlanDraftPreviewPage> {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    SvgPicture.asset(
-                      'assets/mascot/checktask.svg',
-                      width: 90,
-                      height: 90,
-                      semanticsLabel: 'Chặng đã thêm kế hoạch',
+                    Companion(
+                      child: SvgPicture.asset(
+                        'assets/mascot/checktask.svg',
+                        width: 90,
+                        height: 90,
+                        semanticsLabel: 'Chặng đã thêm kế hoạch',
+                      ),
                     ),
                     const SizedBox(width: 16),
                     Expanded(

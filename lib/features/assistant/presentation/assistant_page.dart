@@ -1,3 +1,5 @@
+import '../../personal/presentation/personal_runtime.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -293,11 +295,13 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
         constraints: const BoxConstraints(maxWidth: 920),
         child: Column(
           children: [
-            SvgPicture.asset(
-              'assets/mascot/reading.svg',
-              width: 132,
-              height: 132,
-              semanticsLabel: 'Linh vật Chặng cùng bạn học',
+            Companion(
+              child: SvgPicture.asset(
+                'assets/mascot/reading.svg',
+                width: 132,
+                height: 132,
+                semanticsLabel: 'Linh vật Chặng cùng bạn học',
+              ),
             ),
             const SizedBox(height: 12),
             const Text(

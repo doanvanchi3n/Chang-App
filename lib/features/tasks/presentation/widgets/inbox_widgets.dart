@@ -1,3 +1,4 @@
+import '../../../personal/presentation/personal_runtime.dart';
 import '../task_list_page.dart';
 import '../../../../app/widgets/app_layout.dart';
 
@@ -84,11 +85,13 @@ class InboxMascotMessage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
-      final mascot = SvgPicture.asset(
-        'assets/mascot/checktask.svg',
-        width: constraints.maxWidth < 360 ? 120 : 160,
-        height: constraints.maxWidth < 360 ? 110 : 145,
-        semanticsLabel: 'Linh vật Chặng ghi chú công việc',
+      final mascot = Companion(
+        child: SvgPicture.asset(
+          'assets/mascot/checktask.svg',
+          width: constraints.maxWidth < 360 ? 120 : 160,
+          height: constraints.maxWidth < 360 ? 110 : 145,
+          semanticsLabel: 'Linh vật Chặng ghi chú công việc',
+        ),
       );
       final message = Container(
         padding: const EdgeInsets.all(20),

@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/onboarding/presentation/pages/onboarding_page.dart';
+import '../../features/personal/presentation/personal_runtime.dart';
+import '../../features/notifications/presentation/notification_bell.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_dimensions.dart';
 import 'app_layout.dart';
 
-enum DesktopNavTab { home, tasks, calendar, progress, assistant }
+enum DesktopNavTab { home, tasks, calendar, progress, assistant, personal }
 
 const Color _topBarBlue = Color(0xFF1F66B5);
 const Color _topBarInk = Color(0xFF0E2A47);
@@ -25,6 +27,8 @@ class DesktopTopBar extends StatelessWidget {
     this.onRefresh,
     this.notificationAction,
     this.avatarLetter = 'C',
+    this.onTapProfile,
+    this.onTapSettings,
   });
 
   final DesktopNavTab activeTab;
@@ -37,6 +41,7 @@ class DesktopTopBar extends StatelessWidget {
   final VoidCallback? onRefresh;
   final Widget? notificationAction;
   final String avatarLetter;
+  final VoidCallback? onTapProfile, onTapSettings;
 
   @override
   Widget build(BuildContext context) {
@@ -121,7 +126,7 @@ class DesktopTopBar extends StatelessWidget {
                                     : () => context.go('/progress')),
                           ),
                           _NavTabItem(
-                            label: 'Trợ lý',
+                            label: 'Trợ lý AI',
                             active: activeTab == DesktopNavTab.assistant,
                             onTap:
                                 onTapAssistant ??
@@ -140,7 +145,11 @@ class DesktopTopBar extends StatelessWidget {
                       tooltip: 'Làm mới',
                       icon: const Icon(Icons.refresh, color: _topBarInk),
                     ),
-                  ?notificationAction,
+                  notificationAction ??
+                      NotificationBell(
+                        onPressed: () =>
+                            GoRouter.maybeOf(context)?.go('/notifications'),
+                      ),
                   if (onTapAddTask != null) ...[
                     const SizedBox(width: AppSpacing.s8),
                     FilledButton.icon(
@@ -166,6 +175,20 @@ class DesktopTopBar extends StatelessWidget {
                   PopupMenuButton<String>(
                     tooltip: 'Tài khoản & tùy chọn',
                     onSelected: (value) {
+                      if (value == 'profile') {
+                        if (onTapProfile != null) {
+                          onTapProfile!();
+                        } else {
+                          GoRouter.maybeOf(context)?.go('/profile');
+                        }
+                      }
+                      if (value == 'settings') {
+                        if (onTapSettings != null) {
+                          onTapSettings!();
+                        } else {
+                          GoRouter.maybeOf(context)?.go('/settings');
+                        }
+                      }
                       if (value == 'intro') {
                         Navigator.of(context).push(
                           MaterialPageRoute<void>(
@@ -177,19 +200,19 @@ class DesktopTopBar extends StatelessWidget {
                     },
                     itemBuilder: (_) => const [
                       PopupMenuItem(
+                        value: 'profile',
+                        child: Text('Hồ sơ học tập'),
+                      ),
+                      PopupMenuItem(
+                        value: 'settings',
+                        child: Text('Cài đặt trải nghiệm'),
+                      ),
+                      PopupMenuItem(
                         value: 'intro',
                         child: Text('Xem lại giới thiệu Chặng'),
                       ),
                     ],
-                    child: CircleAvatar(
-                      radius: 19,
-                      backgroundColor: AppColors.peach,
-                      foregroundColor: _topBarInk,
-                      child: Text(
-                        avatarLetter,
-                        style: const TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                    ),
+                    child: PersonalAvatar(fallback: avatarLetter),
                   ),
                 ],
               ),

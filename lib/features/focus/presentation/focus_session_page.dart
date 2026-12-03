@@ -1,3 +1,5 @@
+import '../../personal/presentation/personal_runtime.dart';
+
 import 'package:flutter/material.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -298,18 +300,22 @@ class FocusSessionPage extends ConsumerWidget {
             ),
             SizedBox(height: isDesktop ? 22 : 16),
             // Static PNG mascot pose (no looping animation; native PNG avoids Firefox SVG decode failures).
-            Image.asset(
-              session.paused
-                  ? 'assets/mascot/mascot_m29.png'
-                  : 'assets/mascot/mascot_m27.png',
-              key: ValueKey(session.paused ? 'mascot-paused' : 'mascot-active'),
-              height: isDesktop ? 164 : 136,
-              fit: BoxFit.contain,
-              gaplessPlayback: true,
-              filterQuality: FilterQuality.medium,
-              semanticLabel: session.paused
-                  ? 'Linh vật Chặng đang nghỉ ngơi'
-                  : 'Linh vật Chặng đang tập trung học cùng bạn',
+            Companion(
+              child: Image.asset(
+                session.paused
+                    ? 'assets/mascot/mascot_m29.png'
+                    : 'assets/mascot/mascot_m27.png',
+                key: ValueKey(
+                  session.paused ? 'mascot-paused' : 'mascot-active',
+                ),
+                height: isDesktop ? 164 : 136,
+                fit: BoxFit.contain,
+                gaplessPlayback: true,
+                filterQuality: FilterQuality.medium,
+                semanticLabel: session.paused
+                    ? 'Linh vật Chặng đang nghỉ ngơi'
+                    : 'Linh vật Chặng đang tập trung học cùng bạn',
+              ),
             ),
             const SizedBox(height: AppSpacing.s8),
             Text(
