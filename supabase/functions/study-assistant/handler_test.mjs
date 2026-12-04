@@ -106,3 +106,49 @@ test('Weekly notes are read only for the server-saved consent and exact owner/we
   assert.equal((await handler(request())).status, 200);
   assert.equal(noteReads, 1);
 });
+
+test('Local chat patches persisted context using caller JWT and releases the claim when Ollama is offline', async () => {
+  let offline = false, released = false;
+  const previous = {day:'2030-10-08',start_minute:1210,end_minute:1270,break_minutes:10,tasks:[
+    {task_id:taskId,title:'TOEIC',minutes:20,is_ad_hoc:true},
+    {task_id:conversation,title:'Đọc tài liệu',minutes:30,is_ad_hoc:true},
+  ]};
+  const calls=[];
+  const handler = createAssistantHandler({env:{SUPABASE_URL:env.SUPABASE_URL,SUPABASE_ANON_KEY:'public',AI_PROVIDER:'ollama'},fetcher:async(url,options)=>{
+    calls.push(url);
+    if(url.endsWith('/auth/v1/user'))return json({id:user});
+    if(url.startsWith(env.SUPABASE_URL)) {
+      assert.equal(options.headers.apikey,'public');
+      assert.equal(options.headers.Authorization,'Bearer user-jwt');
+    }
+    if(url.includes('reply_to='))return json([]);
+    if(url.includes('order=created_at')) {
+      assert.ok(url.includes(`conversation_id=eq.${conversation}`));
+      return json([{role:'user',content:'Chỉ sửa TOEIC thành 30 phút'},
+        {role:'assistant',content:'Mình đã ghi nhận.',planning_intent:previous}]);
+    }
+    if(url.endsWith('rpc/claim_own_assistant_reply'))return json({state:'claimed',attempt_id:'attempt'});
+    if(url==='http://127.0.0.1:11434/api/chat') {
+      const body=JSON.parse(options.body);
+      assert.ok(body.messages[0].content.includes('Đọc tài liệu'));
+      assert.equal(options.headers.Authorization,undefined);
+      if(offline)throw new TypeError('fetch failed');
+      return json({message:{content:JSON.stringify({reply:'Đã sửa TOEIC.',operations:[{op:'upsert_task',title:'TOEIC',minutes:30}]})}});
+    }
+    if(url.endsWith('rpc/finish_own_assistant_reply')) {
+      const body=JSON.parse(options.body);assert.equal(body.p_user,undefined);
+      if(body.p_failed){released=true;return json(null);}
+      assert.equal(body.p_intent.total_minutes,70);assert.equal(body.p_intent.excess_minutes,10);
+      assert.equal(body.p_intent.tasks[1].minutes,30);assert.equal(body.p_intent.break_minutes,10);
+      return json({role:'assistant',content:body.p_content,planning_intent:body.p_intent});
+    }
+    assert.ok(url.includes(`user_id=eq.${user}`)&&url.includes(`conversation_id=eq.${conversation}`));
+    return json([{id:messageId,created_at:'2030-10-08T12:00:00Z',context_data:{}}]);
+  }});
+  assert.equal((await handler(request())).status,200);
+  offline=true;
+  const result=await handler(request());
+  assert.equal(result.status,502);assert.match((await result.json()).error.message,/Tin nhắn được giữ/);
+  assert.ok(released);
+  assert.ok(!calls.some(url=>url.includes('/tasks?')||url.includes('/schedule_events?')||url.includes('weekly_reviews')));
+});

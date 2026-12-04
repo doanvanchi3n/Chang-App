@@ -1,3 +1,4 @@
+import { ollamaReply } from './ollama.mjs';
 const cors = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version',
@@ -48,18 +49,19 @@ export function createAssistantHandler({ env, fetcher = fetch }) {
     const authorization = request.headers.get('authorization');
     if (!authorization?.startsWith('Bearer ')) return failure('UNAUTHORIZED', 'Bạn cần đăng nhập để dùng trợ lý.', 401);
     const url = env.SUPABASE_URL;
+    const local = env.AI_PROVIDER === 'ollama';
     const serviceKey = env.SUPABASE_SERVICE_ROLE_KEY;
     const publicKey = env.SUPABASE_ANON_KEY ?? request.headers.get('apikey');
-    if (!url || !serviceKey || !publicKey) return failure('NOT_CONFIGURED', 'Trợ lý chưa được cấu hình.', 503);
+    if (!url || (!local && !serviceKey) || !publicKey) return failure('NOT_CONFIGURED', 'Trợ lý chưa được cấu hình.', 503);
     let attempt, userId, messageId;
     async function database(path, body) {
       const response = await fetcher(`${url}/rest/v1/${path}`, {
         method: body === undefined ? 'GET' : 'POST',
-        headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}`, 'Content-Type': 'application/json' },
+        headers: { apikey: local ? publicKey : serviceKey, Authorization: local ? authorization : `Bearer ${serviceKey}`, 'Content-Type': 'application/json' },
         ...(body === undefined ? {} : { body: JSON.stringify(body) }),
         signal: AbortSignal.timeout(10000),
       });
-      if (!response.ok) throw Error('DATABASE');
+      if (!response.ok) throw Error(local && response.status === 404 ? 'MIGRATION_REQUIRED' : 'DATABASE');
       return response.json();
     }
     try {
@@ -81,17 +83,13 @@ export function createAssistantHandler({ env, fetcher = fetch }) {
       if (!sources.length) return failure('NOT_FOUND', 'Không tìm thấy tin nhắn của bạn.', 404);
       const cached = await database(`assistant_messages?select=id,conversation_id,role,content,planning_intent,created_at&${ownerFilter}&reply_to=eq.${messageId}`);
       if (cached.length) return answer({ message: cached[0] });
-      if (!env.AI_API_URL || !env.AI_API_KEY || !env.AI_MODEL) return failure('NOT_CONFIGURED', 'Trợ lý AI chưa được cấu hình. Bạn vẫn có thể kiểm tra yêu cầu và tạo bản nháp thủ công.', 503);
+      if (!local && (!env.AI_API_URL || !env.AI_API_KEY || !env.AI_MODEL)) return failure('NOT_CONFIGURED', 'Trợ lý AI chưa được cấu hình. Bạn vẫn có thể kiểm tra yêu cầu và tạo bản nháp thủ công.', 503);
       let endpoint;
-      try { endpoint = new URL(env.AI_API_URL); } catch { return failure('NOT_CONFIGURED', 'Địa chỉ dịch vụ AI chưa hợp lệ.', 503); }
-      if (endpoint.protocol !== 'https:') return failure('NOT_CONFIGURED', 'Dịch vụ AI cần dùng HTTPS.', 503);
-      const claim = await database('rpc/claim_assistant_reply', { p_user: userId, p_message: messageId });
-      if (claim.state === 'succeeded') return answer({ message: claim.message });
-      if (claim.state !== 'claimed') return failure('PENDING', 'Trợ lý đang xử lý tin nhắn này. Hãy thử lại sau ít giây.', 409);
-      attempt = claim.attempt_id;
+      try { endpoint = new URL(local ? 'http://127.0.0.1:11434/api/chat' : env.AI_API_URL); } catch { return failure('NOT_CONFIGURED', 'Địa chỉ dịch vụ AI chưa hợp lệ.', 503); }
+      if (!local && endpoint.protocol !== 'https:') return failure('NOT_CONFIGURED', 'Dịch vụ AI cần dùng HTTPS.', 503);
       const source = sources[0];
       const context = source.context_data ?? {};
-      const history = await database(`assistant_messages?select=role,content&${ownerFilter}&created_at=lte.${encodeURIComponent(source.created_at)}&order=created_at.desc,id.desc&limit=30`);
+      const history = await database(`assistant_messages?select=role,content${local ? ',planning_intent' : ''}&${ownerFilter}&created_at=lte.${encodeURIComponent(source.created_at)}&order=created_at.desc,id.desc&limit=30`);
       const selectedData = {};
       if (context.use_selected_tasks === true && Array.isArray(context.task_ids) && context.task_ids.length) {
         if (context.task_ids.length > 20 || context.task_ids.some(id => !uuid.test(id))) throw Error('VALIDATION');
@@ -113,6 +111,16 @@ export function createAssistantHandler({ env, fetcher = fetch }) {
         + 'Trả JSON {"reply":"nội dung trả lời","planning_intent":null} hoặc planning_intent gồm day YYYY-MM-DD, start_minute, end_minute, break_minutes, tasks [{task_id,title,minutes}]. '
         + 'Chỉ dùng task_id đã được cung cấp; chưa có thì tasks là []. Hỏi lại khi thiếu thông tin. '
         + `Dữ liệu được phép dùng: ${JSON.stringify(selectedData)}`;
+      const claim = await database(local ? 'rpc/claim_own_assistant_reply' : 'rpc/claim_assistant_reply', { ...(local ? {} : { p_user: userId }), p_message: messageId });
+      if (claim.state === 'succeeded') return answer({ message: claim.message });
+      if (claim.state !== 'claimed') return failure('PENDING', 'Trợ lý đang xử lý tin nhắn này. Hãy thử lại sau ít giây.', 409);
+      attempt = claim.attempt_id;
+      let parsed;
+      if (local) {
+        const previous = history.find(item => item.role === 'assistant' && item.planning_intent)?.planning_intent;
+        const today = new Date(Date.now() + 7 * 3600000).toISOString().slice(0,10);
+        parsed = await ollamaReply({ history: [...history].reverse(), previous, today, selectedData, fetcher });
+      } else {
       const response = await fetcher(endpoint.href, {
         method: 'POST', headers: { Authorization: `Bearer ${env.AI_API_KEY}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ model: env.AI_MODEL, messages: [
@@ -124,18 +132,20 @@ export function createAssistantHandler({ env, fetcher = fetch }) {
       const raw = await response.text();
       if (raw.length > 200000) throw Error('INVALID_RESPONSE');
       const provider = JSON.parse(raw);
-      const parsed = parseAssistantAnswer(provider.choices?.[0]?.message?.content, context);
-      const message = await database('rpc/finish_assistant_reply', {
-        p_user: userId, p_message: messageId, p_attempt: attempt,
+      parsed = parseAssistantAnswer(provider.choices?.[0]?.message?.content, context);
+      }
+      const message = await database(local ? 'rpc/finish_own_assistant_reply' : 'rpc/finish_assistant_reply', {
+        ...(local ? {} : { p_user: userId }), p_message: messageId, p_attempt: attempt,
         p_content: parsed.reply, p_intent: parsed.planning_intent, p_failed: false,
       });
       return answer({ message });
     } catch (error) {
       if (attempt) {
-        try { await database('rpc/finish_assistant_reply', { p_user: userId, p_message: messageId, p_attempt: attempt, p_content: '', p_intent: null, p_failed: true }); }
+        try { await database(local ? 'rpc/finish_own_assistant_reply' : 'rpc/finish_assistant_reply', { ...(local ? {} : { p_user: userId }), p_message: messageId, p_attempt: attempt, p_content: '', p_intent: null, p_failed: true }); }
         catch { /* A retry checks the claim and persisted reply before another call. */ }
       }
-      const code = error?.message === 'INVALID_RESPONSE' ? 'INVALID_RESPONSE' : 'PROVIDER_ERROR';
+      if (error?.message === 'MIGRATION_REQUIRED') return failure('MIGRATION_REQUIRED', 'Cần chạy file SQL FEAT-29/30 local trên Supabase trước khi dùng trợ lý LAN.', 503);
+      const code = ['INVALID_RESPONSE','AMBIGUOUS_TASK'].includes(error?.message) ? 'INVALID_RESPONSE' : 'PROVIDER_ERROR';
       return failure(code, code === 'INVALID_RESPONSE'
         ? 'Trợ lý chưa trả nội dung hợp lệ. Hãy thử lại tin nhắn này.'
         : 'Chưa kết nối được trợ lý. Tin nhắn được giữ để bạn thử lại.', 502);
