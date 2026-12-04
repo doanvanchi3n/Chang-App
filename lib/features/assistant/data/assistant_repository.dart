@@ -3,8 +3,10 @@ import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:http/http.dart' as http;
 
 import '../../../core/utils/study_date.dart';
+import '../../../core/config/ai_api_config.dart';
 import '../../../data/remote/supabase_client_provider.dart';
 import '../../calendar/domain/schedule_event.dart';
 import '../../tasks/data/inbox_repository.dart';
@@ -34,7 +36,14 @@ final assistantTaskChoicesProvider =
     );
 
 class AssistantRepository {
-  AssistantRepository(this.client, this.inbox);
+  AssistantRepository(
+    this.client,
+    this.inbox, {
+    this.localApiBaseUrl = AiApiConfig.baseUrl,
+    this.localHttpClient,
+  });
+  final String localApiBaseUrl;
+  final http.Client? localHttpClient;
   final SupabaseClient client;
   final InboxRepository inbox;
 
@@ -173,6 +182,47 @@ class AssistantRepository {
         )
         .timeout(const Duration(seconds: 15));
     try {
+      if (localApiBaseUrl.trim().isNotEmpty) {
+        final token = client.auth.currentSession?.accessToken;
+        if (token == null) {
+          throw const AssistantException(
+            'UNAUTHORIZED',
+            'Phiên đăng nhập đã hết hạn. Hãy mở lại ứng dụng.',
+          );
+        }
+        final endpoint = AiApiConfig.demoEndpoint(localApiBaseUrl);
+        final response = await (localHttpClient?.post ?? http.post)(
+          endpoint,
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer $token',
+          },
+          body: jsonEncode({
+            'conversation_id': conversationId,
+            'message_id': messageId,
+          }),
+        ).timeout(const Duration(seconds: 100));
+        final data = jsonDecode(response.body);
+        if (data is Map && data['error'] is Map) {
+          final error = data['error'] as Map;
+          throw AssistantException(
+            error['code'] as String? ?? 'LOCAL_ERROR',
+            error['message'] as String? ??
+                'Chưa kết nối được trợ lý trên laptop.',
+          );
+        }
+        if (response.statusCode != 200 ||
+            data is! Map ||
+            data['message'] is! Map) {
+          throw const AssistantException(
+            'INVALID_RESPONSE',
+            'Trợ lý chưa trả về dữ liệu hợp lệ. Hãy thử lại.',
+          );
+        }
+        return AssistantMessage.fromJson(
+          Map<String, dynamic>.from(data['message'] as Map),
+        );
+      }
       final response = await client.functions
           .invoke(
             'study-assistant',
@@ -214,6 +264,16 @@ class AssistantRepository {
       throw const AssistantException(
         'PROVIDER_ERROR',
         'Không kết nối được trợ lý. Thử lại để tiếp tục tin nhắn này.',
+      );
+    } on http.ClientException {
+      throw const AssistantException(
+        'LOCAL_UNAVAILABLE',
+        'Không kết nối được laptop. Kiểm tra cùng Wi-Fi và backend đang chạy, rồi thử lại. Tin nhắn vẫn được giữ.',
+      );
+    } on TimeoutException {
+      throw const AssistantException(
+        'TIMEOUT',
+        'Trợ lý xử lý quá lâu. Tin nhắn được giữ để bạn thử lại cùng yêu cầu.',
       );
     }
   }
@@ -267,7 +327,9 @@ class AssistantRepository {
     final choices = await taskChoices();
     cancellation.throwIfCancelled();
     final owned = {for (final task in choices) task.id: task};
-    if (request.tasks.any((task) => !owned.containsKey(task.taskId))) {
+    if (request.tasks.any(
+      (task) => !task.isAdHoc && !owned.containsKey(task.taskId),
+    )) {
       throw const AssistantException(
         'TASK_UNAVAILABLE',
         'Một công việc đã hoàn thành, được lưu trữ hoặc không còn thuộc danh sách của bạn. Hãy chọn lại.',
@@ -278,8 +340,9 @@ class AssistantRepository {
         for (final task in request.tasks)
           AssistantPlanningTask(
             taskId: task.taskId,
-            title: owned[task.taskId]!.title,
+            title: task.isAdHoc ? task.title : owned[task.taskId]!.title,
             minutes: task.minutes,
+            isAdHoc: task.isAdHoc,
           ),
       ],
     );

@@ -496,6 +496,10 @@ class _PlanRequestPageState extends ConsumerState<PlanRequestPage> {
               'Khung giờ đã chọn: ${_request.windowMinutes} phút',
               style: const TextStyle(color: changMuted),
             ),
+            if (_request.totalMinutes > _request.windowMinutes) ...[
+              const SizedBox(height: 12),
+              AssistantError(_request.validationError!),
+            ],
           ],
         ),
       ),

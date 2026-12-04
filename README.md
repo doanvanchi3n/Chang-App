@@ -11,9 +11,10 @@ Nút chuông trên Home mở trung tâm thông báo trong ứng dụng, có bộ
 Dữ liệu nghiệp vụ lấy từ Supabase, hiện dùng
 phiên đăng nhập ẩn danh; chưa có màn đăng nhập/đăng ký.
 
-**Trợ lý AI chưa được cấu hình API.** Mã giao diện hội thoại và Edge Function đã có;
-cần cấu hình `AI_API_URL`, `AI_API_KEY`, `AI_MODEL` và triển khai function
-`study-assistant` để kết nối AI thật. Xem hướng dẫn cấu hình bên dưới.
+**Trợ lý AI có chế độ demo Android qua Ollama trên laptop** (`qwen3:1.7b`, không cần API trả phí).
+Xem [FEAT-29/30: chạy backend LAN, SQL và APK demo](docs/18_FEAT29_30_OLLAMA_ANDROID_DEMO.md).
+Chế độ API cloud vẫn chưa được cấu hình; nếu dùng chế độ đó, cần các biến
+`AI_API_URL`, `AI_API_KEY`, `AI_MODEL` và triển khai function `study-assistant` như hướng dẫn bên dưới.
 
 Xem [hướng dẫn SQL và luồng công việc/phiên học](docs/08_TASK_AND_FOCUS_FLOW.md)
 trước khi chạy các màn công việc. Với M17–M20, xem

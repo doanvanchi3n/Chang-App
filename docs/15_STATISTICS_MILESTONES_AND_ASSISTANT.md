@@ -37,8 +37,8 @@ quyền ghi đi qua các hàm kiểm tra phía máy chủ. Chưa thực thi các
 ## M41–M44
 
 1. Mở **Trợ lý AI**, chọn gợi ý hoặc nhập yêu cầu. Tin nhắn và lịch sử lưu theo tài khoản.
-2. Trợ lý hỏi làm rõ thời gian và việc cần làm. **Lập kế hoạch học** cũng mở trực tiếp
-   form kiểm tra yêu cầu khi API chưa được cấu hình.
+2. Trợ lý hỏi làm rõ thời gian và việc cần làm. **Lập kế hoạch học** bắt đầu hội thoại;
+   **Tự lập kế hoạch** mở form thủ công khi không dùng AI.
 3. Chọn ngày, giờ, công việc, thời lượng và nghỉ giữa các việc. Nghỉ không cộng sau
    công việc cuối. Có thể bỏ/chọn lại công việc; tổng thời gian phải vừa khung giờ.
 4. Xác nhận quyền dùng công việc đã chọn và quyền đối chiếu lịch trong ngày.
@@ -59,7 +59,9 @@ không có sự kiện lịch nào được tạo. Thử lại cùng yêu cầu 
 
 ## Gán API cho hội thoại
 
-**Trạng thái bàn giao: chưa cấu hình API cho trợ lý AI; chưa kiểm tra kết nối provider thật.**
+**API cloud chưa cấu hình.** Chế độ Ollama local dành cho APK Android đã bổ sung ở
+[hướng dẫn FEAT-29/30](18_FEAT29_30_OLLAMA_ANDROID_DEMO.md); chế độ này không cần deploy Edge Function.
+Các bước dưới đây chỉ dành cho API cloud.
 
 Code Edge Function ở [study-assistant](../supabase/functions/study-assistant/index.ts).
 Bạn chỉ cần cấu hình endpoint, khóa và model phía Supabase; Flutter không chứa khóa AI.

@@ -28,12 +28,18 @@ String? validateAssistantDraft(
   }
   final selected = request.tasks.map((task) => task.taskId).toSet();
   final seen = <String>{};
+  final selectedTasks = {for (final task in request.tasks) task.taskId: task};
   var previousEnd = request.start;
   for (final item in items) {
     if (item.isBreak
         ? item.taskId != null
         : !selected.contains(item.taskId) || !seen.add(item.taskId!)) {
       return 'Mỗi công việc đã chọn chỉ được xuất hiện một lần trong bản nháp.';
+    }
+    if (item.isBreak
+        ? item.isAdHoc
+        : selectedTasks[item.taskId]?.isAdHoc != item.isAdHoc) {
+      return 'Kiểu hoạt động phải giữ nguyên như yêu cầu đã chọn.';
     }
     if (item.minutes < 1 ||
         item.minutes > (item.isBreak ? 120 : 1440) ||

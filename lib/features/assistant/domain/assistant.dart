@@ -90,24 +90,29 @@ class AssistantPlanningTask {
     required this.taskId,
     required this.title,
     required this.minutes,
+    this.isAdHoc = false,
   });
   final String taskId, title;
   final int minutes;
+  final bool isAdHoc;
   AssistantPlanningTask copyWith({int? minutes}) => AssistantPlanningTask(
     taskId: taskId,
     title: title,
     minutes: minutes ?? this.minutes,
+    isAdHoc: isAdHoc,
   );
   Map<String, dynamic> toJson() => {
     'task_id': taskId,
     'title': title,
     'minutes': minutes,
+    if (isAdHoc) 'is_ad_hoc': true,
   };
   factory AssistantPlanningTask.fromJson(Map<String, dynamic> json) =>
       AssistantPlanningTask(
         taskId: json['task_id'] as String,
         title: json['title'] as String,
         minutes: json['minutes'] as int,
+        isAdHoc: json['is_ad_hoc'] == true,
       );
 }
 
@@ -148,11 +153,16 @@ class AssistantPlanningRequest {
     if (tasks.any((task) => task.minutes < 1 || task.minutes > 1440)) {
       return 'Thời lượng công việc phải từ 1 đến 1.440 phút.';
     }
+    if (tasks.any(
+      (task) => task.title.trim().isEmpty || task.title.runes.length > 200,
+    )) {
+      return 'Tên hoạt động cần có từ 1 đến 200 ký tự.';
+    }
     if (breakMinutes < 0 || breakMinutes > 120) {
       return 'Thời gian nghỉ phải từ 0 đến 120 phút.';
     }
     if (totalMinutes > windowMinutes) {
-      return 'Tổng thời gian học và nghỉ vượt quá khung giờ đã chọn.';
+      return 'Tổng $totalMinutes phút, vượt ${totalMinutes - windowMinutes} phút so với khung $windowMinutes phút. Giảm thời lượng hoặc mở rộng khung giờ trước khi tạo bản nháp.';
     }
     return null;
   }
@@ -196,7 +206,7 @@ class AssistantPlanningRequest {
               ),
             )
             .toList(),
-        breakMinutes: json['break_minutes'] as int,
+        breakMinutes: json['break_minutes'] as int? ?? 0,
         useSelectedTasks: json['use_selected_tasks'] == true,
         useDaySchedule: json['use_day_schedule'] == true,
       );
@@ -209,11 +219,13 @@ class AssistantDraftItem {
     required this.start,
     required this.end,
     this.isBreak = false,
+    this.isAdHoc = false,
   });
   final String? taskId;
   final String title;
   final DateTime start, end;
   final bool isBreak;
+  final bool isAdHoc;
   int get minutes => end.difference(start).inMinutes;
   AssistantDraftItem copyWith({DateTime? start, DateTime? end}) =>
       AssistantDraftItem(
@@ -222,6 +234,7 @@ class AssistantDraftItem {
         start: start ?? this.start,
         end: end ?? this.end,
         isBreak: isBreak,
+        isAdHoc: isAdHoc,
       );
   Map<String, dynamic> toJson() => {
     'task_id': taskId,
@@ -229,6 +242,7 @@ class AssistantDraftItem {
     'start_time': start.toUtc().toIso8601String(),
     'end_time': end.toUtc().toIso8601String(),
     'is_break': isBreak,
+    if (isAdHoc) 'is_ad_hoc': true,
   };
   factory AssistantDraftItem.fromJson(Map<String, dynamic> json) =>
       AssistantDraftItem(
@@ -237,6 +251,7 @@ class AssistantDraftItem {
         start: DateTime.parse(json['start_time'] as String),
         end: DateTime.parse(json['end_time'] as String),
         isBreak: json['is_break'] == true,
+        isAdHoc: json['is_ad_hoc'] == true,
       );
 }
 
@@ -308,6 +323,7 @@ List<AssistantDraftItem> buildAssistantDraft(
     int minutes, {
     String? taskId,
     bool isBreak = false,
+    bool isAdHoc = false,
   }) {
     for (final slot in slots) {
       final from = cursor.isAfter(slot.start) ? cursor : slot.start;
@@ -320,6 +336,7 @@ List<AssistantDraftItem> buildAssistantDraft(
             start: from,
             end: until,
             isBreak: isBreak,
+            isAdHoc: isAdHoc,
           ),
         );
         cursor = until;
@@ -334,7 +351,12 @@ List<AssistantDraftItem> buildAssistantDraft(
 
   for (var i = 0; i < request.tasks.length; i++) {
     final task = request.tasks[i];
-    append(task.title, task.minutes, taskId: task.taskId);
+    append(
+      task.title,
+      task.minutes,
+      taskId: task.taskId,
+      isAdHoc: task.isAdHoc,
+    );
     if (i < request.tasks.length - 1 && request.breakMinutes > 0) {
       append('Nghỉ giữa hai việc', request.breakMinutes, isBreak: true);
     }

@@ -345,7 +345,11 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
                     description: 'Sắp xếp việc học theo quỹ thời gian.',
                     icon: Icons.event_available_outlined,
                     color: changSoft,
-                    onTap: _sending ? null : () => _plan(),
+                    onTap: _sending
+                        ? null
+                        : () => _prompt(
+                            'Giúp mình lập kế hoạch học. Hỏi mình những thông tin còn thiếu nhé.',
+                          ),
                   ),
                   _StarterCard(
                     title: 'Điều chỉnh kế hoạch',
@@ -377,6 +381,11 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
                         ],
                       );
               },
+            ),
+            TextButton.icon(
+              onPressed: _sending ? null : () => _plan(),
+              icon: const Icon(Icons.edit_calendar_outlined),
+              label: const Text('Tự lập kế hoạch'),
             ),
           ],
         ),
@@ -688,6 +697,11 @@ class _MessageBubble extends StatelessWidget {
                           Text(
                             'Nghỉ giữa hai việc · ${captured.breakMinutes} phút',
                           ),
+                        Text(
+                          'Tổng ${captured.totalMinutes} phút / khung ${captured.windowMinutes} phút',
+                        ),
+                        if (captured.totalMinutes > captured.windowMinutes)
+                          AssistantError(captured.validationError!),
                       ],
                       const SizedBox(height: 8),
                       const Text(
