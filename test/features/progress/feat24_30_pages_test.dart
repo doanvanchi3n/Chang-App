@@ -30,6 +30,8 @@ class _Assistant extends AssistantRepository {
   final messages = <AssistantMessage>[];
   bool failSend = false;
   Completer<AssistantDraftProposal>? generating;
+  Completer<AssistantThread>? delayedThread;
+  Map<String, dynamic>? responseIntent;
   AssistantCancellation? token;
   @override
   Future<List<AssistantConversation>> conversations() async => [];
@@ -47,14 +49,16 @@ class _Assistant extends AssistantRepository {
   }
 
   @override
-  Future<AssistantThread> thread(String id) async => AssistantThread(
-    AssistantConversation(
-      id: id,
-      title: 'Kế hoạch buổi tối',
-      updatedAt: DateTime.now(),
-    ),
-    [...messages],
-  );
+  Future<AssistantThread> thread(String id) async => delayedThread != null
+      ? delayedThread!.future
+      : AssistantThread(
+          AssistantConversation(
+            id: id,
+            title: 'Kế hoạch buổi tối',
+            updatedAt: DateTime.now(),
+          ),
+          [...messages],
+        );
   @override
   Future<List<AssistantTaskChoice>> taskChoices() async => const [
     AssistantTaskChoice(id: 'task', title: 'Ôn TOEIC', minutes: 20),
@@ -82,6 +86,7 @@ class _Assistant extends AssistantRepository {
       conversationId: conversationId,
       role: 'assistant',
       text: 'Bạn muốn học trong khung giờ nào?',
+      planningIntent: responseIntent,
       createdAt: DateTime.now(),
     );
     messages.add(reply);
@@ -295,6 +300,48 @@ void main() {
       expect(assistant.sentIds[0], assistant.sentIds[1]);
       expect(assistant.createdIds.length, 1);
       expect(find.text('Bạn muốn học trong khung giờ nào?'), findsOneWidget);
+    },
+  );
+  testWidgets(
+    'Late assistant replies scroll into view after the thread reloads',
+    (tester) async {
+      assistant.messages.addAll(
+        List.generate(
+          8,
+          (i) => AssistantMessage(
+            id: 'history-$i',
+            conversationId: 'conversation',
+            role: 'user',
+            text: List.filled(12, 'Thông tin học tập trước đó.').join('\n'),
+            createdAt: DateTime.now(),
+          ),
+        ),
+      );
+      await pump(tester, const AssistantPage(conversationId: 'conversation'));
+      assistant.responseIntent = request.toJson();
+      final delayed = assistant.delayedThread = Completer<AssistantThread>();
+      await tester.enterText(
+        find.byKey(const ValueKey('assistant-message-input')),
+        'Lập kế hoạch giúp mình.',
+      );
+      tester.testTextInput.hide();
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('assistant-send')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(assistant.sentIds, hasLength(1));
+      delayed.complete(
+        AssistantThread(
+          AssistantConversation(
+            id: 'conversation',
+            title: 'Kiểm tra cuộn',
+            updatedAt: DateTime.now(),
+          ),
+          [...assistant.messages],
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Kiểm tra yêu cầu').hitTestable(), findsOneWidget);
     },
   );
   testWidgets(

@@ -29,6 +29,7 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
   final _scroll = ScrollController();
   String? _conversationId, _error, _pendingId, _pendingText;
   String? _creatingId;
+  String? _lastShownMessageId;
   bool _sending = false;
 
   @override
@@ -86,15 +87,6 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
           _pendingId = null;
           _pendingText = null;
         });
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (_scroll.hasClients) {
-            _scroll.animateTo(
-              _scroll.position.maxScrollExtent,
-              duration: const Duration(milliseconds: 200),
-              curve: Curves.easeOut,
-            );
-          }
-        });
       }
     } catch (error) {
       if (mounted) setState(() => _error = assistantErrorMessage(error));
@@ -114,6 +106,7 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
       _pendingText = null;
       _error = null;
       _creatingId = null;
+      _lastShownMessageId = null;
       _input.clear();
     });
   }
@@ -400,15 +393,32 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
     }
   }
 
-  Widget _messages(AssistantThread thread) => ListView.builder(
-    controller: _scroll,
-    padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
-    itemCount: thread.messages.length,
-    itemBuilder: (context, index) => _MessageBubble(
-      message: thread.messages[index],
-      onPlan: _sending ? null : _plan,
-    ),
-  );
+  Widget _messages(AssistantThread thread) {
+    if (_lastShownMessageId != thread.messages.last.id) {
+      _lastShownMessageId = thread.messages.last.id;
+      final id = _conversationId;
+      // Schedule from the data build, after the loading view has been replaced.
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        for (var pass = 0; pass < 2; pass++) {
+          if (!mounted || _conversationId != id || !_scroll.hasClients) return;
+          await _scroll.animateTo(
+            _scroll.position.maxScrollExtent,
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.easeOut,
+          );
+        }
+      });
+    }
+    return ListView.builder(
+      controller: _scroll,
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+      itemCount: thread.messages.length,
+      itemBuilder: (context, index) => _MessageBubble(
+        message: thread.messages[index],
+        onPlan: _sending ? null : _plan,
+      ),
+    );
+  }
 
   Widget _composer(double maxHeight) => ConstrainedBox(
     constraints: BoxConstraints(maxHeight: maxHeight),

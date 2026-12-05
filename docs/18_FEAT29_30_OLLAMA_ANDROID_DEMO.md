@@ -37,7 +37,8 @@ API AI cloud vẫn chưa cấu hình; bỏ `AI_API_BASE_URL` sẽ dùng luồng 
 
 Sau các migration trước, bao gồm `20261203010000_personal_setup_experience_review.sql`,
 chạy toàn bộ [20261204010000_feat29_30_local_ollama.sql](../supabase/migrations/20261204010000_feat29_30_local_ollama.sql)
-trong Supabase SQL Editor. Chưa chạy file này lên Supabase thật của bạn.
+trong Supabase SQL Editor. Trong phiên kiểm tra 05/12/2026, bạn đã xác nhận chạy file này;
+hội thoại và bản nháp thật đã được kiểm tra qua các RPC mới. Dự án Supabase khác vẫn cần chạy migration.
 
 Migration thêm RPC xác thực theo JWT người gọi và hỗ trợ khối tự học chưa liên kết công việc.
 Backend dùng khóa **public** hiện có trong Flutter và JWT của tài khoản; không cần service-role key.
@@ -57,6 +58,10 @@ ollama list
 Nếu Ollama chưa chạy, dùng `ollama serve` trong terminal riêng; nếu chưa có model, dùng
 `ollama pull qwen3:1.7b`. Không đổi địa chỉ bind của Ollama.
 
+Trên laptop hiện tại, model nằm trong tài khoản dịch vụ `ollama`.
+Dùng `sudo systemctl start ollama` để khởi động đúng dịch vụ đã cài, rồi kiểm tra `ollama list`.
+Chạy `ollama serve` bằng tài khoản cá nhân có thể dùng thư mục model khác và hiện danh sách trống.
+
 Lấy địa chỉ Wi-Fi laptop (tên card hiện tại là `wlp3s0`; dùng `ip -4 -br addr` nếu máy khác):
 
 ```bash
@@ -75,7 +80,7 @@ Không dùng tunnel hay mở port 11434 ra LAN.
 Trong terminal khác, kiểm tra (thay IP bằng giá trị vừa lấy):
 
 ```bash
-curl --fail http://192.168.1.82:8080/health
+curl --fail http://192.168.1.236:8080/health
 ```
 
 Kết quả mong đợi: `{"status":"ready","model":"qwen3:1.7b"}`.
@@ -85,14 +90,63 @@ Nếu UFW đang bật, có thể giới hạn cổng cho đúng IP điện tho�
 
 ```bash
 sudo ufw status
-# Thay 192.168.1.90 bằng IP điện thoại và 192.168.1.82 bằng IP laptop thực tế.
-sudo ufw allow from 192.168.1.90 to 192.168.1.82 port 8080 proto tcp
+# Thay 192.168.1.106 bằng IP điện thoại và 192.168.1.236 bằng IP laptop thực tế.
+sudo ufw allow from 192.168.1.106 to 192.168.1.236 port 8080 proto tcp
 ```
 
 Nếu dùng dự án Supabase khác, đặt `SUPABASE_URL` và `SUPABASE_PUBLISHABLE_KEY` cho backend,
 đồng thời truyền đúng các biến tương ứng cho Flutter. Mặc định dùng cấu hình public của repo.
 
 ## Build và cài APK demo
+
+### Chạy Flutter Linux trên chính laptop
+
+Nếu chỉ chạy `flutter run -d linux`, app chưa nhận `AI_API_BASE_URL` và sẽ gọi API cloud
+chưa cấu hình. Ollama chạy trên cổng 11434; Flutter gọi **backend 8080**, backend mới gọi model.
+
+Terminal 1 (giữ chạy; Ollama cũng phải đang chạy):
+
+```bash
+node tools/assistant-local/server.mjs --host 127.0.0.1
+```
+
+Terminal 2:
+
+```bash
+flutter run -d linux --dart-define=AI_API_BASE_URL=http://127.0.0.1:8080
+```
+
+Profile **Chặng — Linux (Ollama local)** trong VS Code cũng truyền biến này.
+Phải dừng và chạy lại app khi đổi `--dart-define`; hot reload không thay cấu hình biên dịch.
+SQL Supabase vẫn cần được chạy cho cả Linux lẫn Android.
+Backend loopback và backend IP Wi-Fi có thể chạy song song trên hai địa chỉ riêng.
+
+### Cài backend cố định, tự chạy khi đăng nhập
+
+Chạy ở gốc repo, thay cho cách chạy `node` trực tiếp. Script tạo unit cố định trong
+`~/.config/systemd/user` và bật tự khởi động cho cả Linux lẫn IP LAN được chọn:
+
+```bash
+sudo systemctl enable --now ollama
+CHANG_LAN_IP=$(ip -4 -o addr show dev wlp3s0 | awk '{split($4,a,"/"); print a[1]; exit}')
+node tools/assistant-local/install-service.mjs "$CHANG_LAN_IP"
+curl --retry 5 --retry-connrefused --retry-delay 1 --fail http://127.0.0.1:8080/health
+```
+
+Kiểm tra dịch vụ:
+
+```bash
+systemctl --user status chang-assistant-linux chang-assistant-lan --no-pager
+systemctl --user is-enabled chang-assistant-linux chang-assistant-lan
+journalctl --user -u chang-assistant-linux -u chang-assistant-lan -n 30 --no-pager
+```
+
+Unit cố định vẫn còn sau khi khởi động lại laptop; backend tự chạy khi đăng nhập.
+Nếu IP Wi-Fi đổi, chạy lại installer với IP mới và build lại APK theo IP đó.
+Để khởi động lại thủ công: `systemctl --user restart chang-assistant-linux chang-assistant-lan`.
+Để tắt hẳn: `systemctl --user disable --now chang-assistant-linux chang-assistant-lan`.
+
+### APK trên điện thoại
 
 Tại gốc repo trong terminal khác (biến shell không tự truyền giữa các terminal):
 
@@ -131,12 +185,28 @@ và cấu hình Dart chặn endpoint demo HTTP ngoài debug. Không build releas
 
 - Đã chạy model thật hai lượt với câu nghiệm thu: 60 → 70 phút, vượt 10, giữ nguyên
   giờ/nghỉ/đọc tài liệu và ID hoạt động. Script: `node tools/assistant-local/check-ollama.mjs`.
-- Đã qua 12 test Node cho JSON patch, native Ollama request, xác thực JWT, ngữ cảnh,
-  retry khi mất Ollama và backend HTTP. 33 test Flutter của trợ lý/trang FEAT-24–30
-  và test transport LAN bổ sung đã qua; `dart analyze` phần thay đổi không có vấn đề.
+- Đã qua 15 test Node cho JSON patch, native Ollama request, xác thực JWT, ngữ cảnh,
+  retry khi mất Ollama, backend HTTP và unit dịch vụ cố định. 35 test Flutter của trợ lý/trang
+  FEAT-24–30 đã qua; có test hồi quy phản hồi đến muộn tự cuộn vào vùng nhìn thấy.
 - SQL được kiểm tra với PostgreSQL local trên toàn bộ migration: phân quyền, bản nháp
   chưa ghi lịch/công việc, chặn vượt thời lượng, áp dụng lặp, bảo vệ lịch cũ, hoàn tác.
   Fixture ở `test/sql/feat29_30_ollama_checks.sql`, luôn rollback; không chạy fixture lên dữ liệu thật.
-- **Chưa xác nhận trên Android thật**: ADB chưa thấy thiết bị ở thời điểm bàn giao.
-  Cần chạy SQL trên Supabase và kiểm tra luồng APK → LAN → backend → Supabase/Ollama trên điện thoại.
-  Việc test model/backend riêng trên laptop không thay thế kiểm tra này.
+- **Đã qua kiểm tra UI trên Linux và OPPO CPH1805 thật (Android API 27), ngày 05/12/2026**:
+  UI → backend → Supabase/Ollama → lưu phản hồi → sửa riêng TOEIC → chặn vượt 10 phút
+  ở form → sửa về 20 phút → mở bản nháp. Các mục còn lại, ngày/giờ và ID hoạt động giữ nguyên;
+  công việc và lịch được so sánh trước/sau và không có thay đổi khi chưa bấm Áp dụng.
+  Bài test nhập tiếng Việt tự động; không giả lập AI, backend hay Supabase.
+- Chưa bấm Áp dụng/Hoàn tác trong bài test thiết bị này. Các phần đó có test domain/repository/UI
+  và kiểm tra giao dịch PostgreSQL nêu trên; bạn có thể thử thủ công theo kịch bản nghiệm thu.
+
+Chạy lại test thực tế (sẽ tạo hội thoại và bản nháp riêng của tài khoản app; không tự áp dụng):
+
+```bash
+flutter drive --no-pub --driver=test_driver/assistant_ollama.dart --target=integration_test/assistant_ollama_test.dart -d linux --dart-define=AI_API_BASE_URL=http://127.0.0.1:8080
+CHANG_LAN_IP=$(ip -4 -o addr show dev wlp3s0 | awk '{split($4,a,"/"); print a[1]; exit}')
+flutter drive --no-pub --driver=test_driver/assistant_ollama.dart --target=integration_test/assistant_ollama_test.dart -d df9d6504 --dart-define=AI_API_BASE_URL=http://"$CHANG_LAN_IP":8080
+```
+
+Sau test, build/cài lại APK với entry point mặc định theo phần trên để dùng bình thường.
+Trên Android 8 không dùng `convertFlutterSurfaceToImage` trong test: thao tác chụp này có thể
+làm Surface đen; ảnh xác nhận được lấy riêng bằng `adb exec-out screencap -p`.
