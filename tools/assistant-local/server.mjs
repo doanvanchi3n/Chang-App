@@ -3,6 +3,11 @@ import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { createAssistantHandler } from '../../supabase/functions/study-assistant/handler.mjs';
 
+export function isDemoHost(host) {
+  return typeof host==='string' && /^(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)\d{1,3}(\.\d{1,3}){0,2}$/.test(host)
+    && host.split('.').length===4 && host.split('.').every(n=>Number(n)<=255);
+}
+
 export function localConfig(env=process.env) {
   // Reuse the Flutter project's public Supabase defaults; never require a service key.
   const dart=readFileSync(new URL('../../lib/core/config/supabase_config.dart',import.meta.url),'utf8');
@@ -36,7 +41,7 @@ export function createLocalServer({env=localConfig(),fetcher=fetch}={}) {
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   const host=process.argv[process.argv.indexOf('--host')+1] ?? '127.0.0.1';
   if(!process.argv.includes('--host')){console.error('Chạy với --host IP_WIFI_LAPTOP (hoặc 127.0.0.1 để kiểm tra trên máy).');process.exit(1);}
-  if(!/^(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)\d{1,3}(\.\d{1,3}){0,2}$/.test(host)||host.split('.').length!==4||host.split('.').some(n=>Number(n)>255)){
+  if(!isDemoHost(host)){
     console.error('Chỉ bind một địa chỉ IPv4 nội bộ hoặc loopback; không dùng 0.0.0.0.');process.exit(1);
   }
   const server=createLocalServer();server.requestTimeout=100000;server.headersTimeout=10000;

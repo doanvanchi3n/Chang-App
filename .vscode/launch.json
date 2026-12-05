@@ -2,11 +2,12 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "Chặng — Linux",
+      "name": "Chặng — Linux (Ollama local)",
       "request": "launch",
       "type": "dart",
       "program": "lib/main.dart",
-      "deviceId": "linux"
+      "deviceId": "linux",
+      "toolArgs": ["--dart-define=AI_API_BASE_URL=http://127.0.0.1:8080"]
     },
     {
       "name": "Chặng — Web (mở bằng Firefox)",
